@@ -1,0 +1,393 @@
+method,path,file,line,auth,role_check,collections,socket_emit,body_fields
+GET,/ping,index.js,156,নেই/পাওয়া যায়নি,না,,,
+GET,/health,index.js,556,নেই/পাওয়া যায়নি,না,,,
+PUT,/posts/:postId,index.js,627,middleware,হ্যাঁ,communityPostsCollection,,
+DELETE,/posts/:postId,index.js,681,middleware,হ্যাঁ,"communityCertificatesCollection, communityChaptersCollection, communityCoursesCollection, communityEnrollmentsCollection, communityExamAttemptsCollection, communityExamsCollection, communityLessonsCollection, communityPostLikesCollection",,
+POST,/upload/presigned-url,index.js,743,নেই/পাওয়া যায়নি,না,,,"fileName, fileType, folder"
+POST,/upload/s3-direct,index.js,790,নেই/পাওয়া যায়নি,না,,,"fileType, folder"
+POST,/upload/audio,index.js,833,নেই/পাওয়া যায়নি,না,,,
+GET,/courses/:courseId/attempts,index.js,861,middleware,হ্যাঁ,"communityCoursesCollection, communityExamsCollection, communityPostsCollection, usersCollections",,
+GET,/my-communities,index.js,1170,handler-এর ভেতরে manual,না,usersCollections,,
+GET,/communities/:id/permissions,index.js,1213,middleware,না,,,
+POST,/communities/:id/roles/add,index.js,1241,middleware,হ্যাঁ,"communityCollection, notifyCollections, usersCollections",newNotification,"role, userId"
+PUT,/api/update-fcm-token,index.js,1506,middleware,না,"bookCollections, usersCollections",,fcmToken
+POST,/books/test-reminders,index.js,1697,নেই/পাওয়া যায়নি,না,"adminPostCollections, bookCollections, communityPostsCollection, coursesCollection, jobsCollection, messagesCollections, notifyCollections, onindoBookCollections",,
+GET,/,index.js,1786,নেই/পাওয়া যায়নি,না,,,
+GET,/health,index.js,1791,নেই/পাওয়া যায়নি,না,testCollection,,
+GET,/diagnostics,index.js,1817,নেই/পাওয়া যায়নি,না,,,
+GET,/api/stream/token,index.js,1917,middleware,না,,,
+POST,/api/stream/ensure-users,index.js,1956,middleware,না,,,userIds
+POST,/api/call-history,index.js,2000,middleware,হ্যাঁ,"communityCollection, messagesCollections, usersCollections",receiveMessage,"callType, calleeId, callerId, duration, status"
+POST,/communities/:id/posts,index.js,2103,middleware,হ্যাঁ,"communityChaptersCollection, communityCoursesCollection, communityExamsCollection, communityLessonsCollection, communityPostsCollection",,"accessCode, chapters, content, description, title, type, visibility"
+PATCH,/communities/:id,index.js,2223,middleware,না,communityCollection,,
+GET,/communities/:id/posts,index.js,2270,নেই/পাওয়া যায়নি,না,,,
+GET,/posts/:postId/course,index.js,2317,নেই/পাওয়া যায়নি,না,communityCoursesCollection,,
+POST,/posts/:postId/pin,index.js,2345,middleware,হ্যাঁ,communityPostsCollection,,pin
+POST,/posts/:postId/like,index.js,2393,middleware,না,"communityPostLikesCollection, communityPostsCollection",,
+GET,/posts/:postId/liked,index.js,2459,middleware,না,communityPostLikesCollection,,
+POST,/courses/:courseId/enroll,index.js,2486,middleware,হ্যাঁ,"communityCoursesCollection, communityEnrollmentsCollection",,userId
+GET,/courses/:courseId/enrolled,index.js,2598,middleware,না,communityEnrollmentsCollection,,
+GET,/courses/:courseId/outline,index.js,2622,middleware,না,communityCoursesCollection,,
+GET,/courses/:courseId/progress,index.js,2700,middleware,না,communityProgressCollection,,
+GET,/exams/:examId,index.js,2732,middleware,না,"communityExamsCollection, communityProgressCollection",,
+POST,/exams/:examId/attempt,index.js,2808,middleware,না,"communityExamAttemptsCollection, communityExamsCollection",,"answers, audioUrl, identityNumber, proctoring, startedAt, videoUrl"
+GET,/exams/attempts/:attemptId/answer-sheet,index.js,2956,middleware,না,"communityExamAttemptsCollection, communityExamsCollection, usersCollections",,
+GET,/courses/:courseId/result-sheet,index.js,3124,middleware,হ্যাঁ,"communityCoursesCollection, communityExamAttemptsCollection, communityExamsCollection, communityPostsCollection, usersCollections",,
+GET,/exams/attempts/:attemptId,index.js,3276,middleware,হ্যাঁ,"communityCoursesCollection, communityExamAttemptsCollection, communityExamsCollection, communityPostsCollection, usersCollections",,"feedback, score"
+GET,/exams/attempts/ungraded,index.js,3414,middleware,না,"communityCertificatesCollection, communityCoursesCollection, communityExamsCollection, communityProgressCollection, usersCollections",,
+POST,/community-create,index.js,3735,handler-এর ভেতরে manual,না,"communityCollection, usersCollections",,communityData
+GET,/communities,index.js,3786,handler-এর ভেতরে manual,না,usersCollections,,
+POST,/communities/:id/follow,index.js,3835,handler-এর ভেতরে manual,না,"communityCollection, communityFollowsCollection, usersCollections",,
+GET,/communities/:id/follow-status,index.js,3892,handler-এর ভেতরে manual,না,"communityFollowsCollection, usersCollections",,
+GET,/communities/:id,index.js,3926,handler-এর ভেতরে manual,না,"communityCollection, usersCollections",,
+POST,/api/translate,index.js,3977,নেই/পাওয়া যায়নি,না,,,"targetLang, text"
+GET,/search,index.js,4043,handler-এর ভেতরে manual,না,usersCollections,,
+POST,/users/send-otp,index.js,4238,নেই/পাওয়া যায়নি,না,"otpCollections, usersCollections",,email
+POST,/users/verify-otp,index.js,4338,নেই/পাওয়া যায়নি,না,otpCollections,,"email, otp"
+POST,/api/otp/send-sms,index.js,4409,নেই/পাওয়া যায়নি,না,otpCollections,,phone
+POST,/api/otp/verify-sms,index.js,4490,নেই/পাওয়া যায়নি,না,otpCollections,,"code, phone"
+POST,/users/register,index.js,4563,handler-এর ভেতরে manual,না,"notifyCollections, otpCollections, usersCollections",,
+POST,/users/login,index.js,4853,নেই/পাওয়া যায়নি,না,usersCollections,,"email, number, password"
+GET,/profile,index.js,4952,handler-এর ভেতরে manual,না,usersCollections,,
+POST,/upload,index.js,5054,নেই/পাওয়া যায়নি,না,pdfCollections,,"bookName, category, coverUrl, description, fileSize, pageCount, pdfUrl, uploadMethod, writerName"
+GET,/pdf-books,index.js,5120,নেই/পাওয়া যায়নি,না,pdfCollections,,
+PUT,/profile/update,index.js,5130,handler-এর ভেতরে manual,না,usersCollections,,profileImageUrl
+PUT,/profile/cover/update,index.js,5159,handler-এর ভেতরে manual,না,usersCollections,,coverImageUrl
+PUT,/profile/verification,index.js,5189,handler-এর ভেতরে manual,না,usersCollections,,verificationStatus
+PUT,/profile/updateDetails,index.js,5218,handler-এর ভেতরে manual,না,usersCollections,,"currentCity, email, hometown, studies, work"
+PUT,/api/user/update-name,index.js,5248,handler-এর ভেতরে manual,না,usersCollections,,"firstName, lastName"
+PUT,/api/user/update-email,index.js,5295,handler-এর ভেতরে manual,না,"otpCollections, usersCollections",,email
+PUT,/api/user/update-phone,index.js,5342,handler-এর ভেতরে manual,না,usersCollections,,number
+GET,/api/user-profile/:userId,index.js,5381,handler-এর ভেতরে manual,না,"bookCollections, usersCollections",,
+POST,/api/report-profile,index.js,5462,handler-এর ভেতরে manual,না,"reportCollections, usersCollections",,"description, reason, reportedUserId"
+PUT,/api/user/update-status,index.js,5600,handler-এর ভেতরে manual,না,usersCollections,,status
+PUT,/api/user/change-password,index.js,5630,handler-এর ভেতরে manual,না,usersCollections,,"newPassword, oldPassword"
+GET,/api/user/find-by-phone,index.js,5665,নেই/পাওয়া যায়নি,না,usersCollections,,
+GET,/api/user/find-by-email,index.js,5730,নেই/পাওয়া যায়নি,না,usersCollections,,
+POST,/api/user/forgot-password-otp,index.js,5774,নেই/পাওয়া যায়নি,না,"otpCollections, usersCollections",,email
+POST,/api/user/reset-password-otp,index.js,5835,নেই/পাওয়া যায়নি,না,"otpCollections, usersCollections",,"email, newPassword, otp"
+POST,/api/user/reset-password-firebase,index.js,5885,নেই/পাওয়া যায়নি,না,usersCollections,,"firebaseToken, newPassword"
+POST,/api/user/reset-password-sms,index.js,5946,handler-এর ভেতরে manual,না,usersCollections,,"newPassword, smsVerificationToken"
+POST,/api/user/reset-password-email,index.js,6010,handler-এর ভেতরে manual,না,usersCollections,,"emailVerificationToken, newPassword"
+POST,/api/transfer-coins,index.js,6065,handler-এর ভেতরে manual,না,"coinTransferCollections, usersCollections",,"amount, receiverUsername, walletType"
+GET,io,index.js,6142,নেই/পাওয়া যায়নি,না,,walletUpdated,
+GET,/api/transfer-history,index.js,6191,handler-এর ভেতরে manual,না,usersCollections,,
+GET,/api/admin/all-coin-transfers,index.js,6223,handler-এর ভেতরে manual,না,usersCollections,,
+GET,/users/nearby,index.js,6255,নেই/পাওয়া যায়নি,না,,,
+POST,/wallet/add-coins,index.js,6298,handler-এর ভেতরে manual,না,usersCollections,walletUpdated,minutes
+PUT,/wallet/update,index.js,6397,handler-এর ভেতরে manual,না,usersCollections,,"flyWallet, wallet"
+PUT,/admin/wallet/update-user,index.js,6468,handler-এর ভেতরে manual,না,usersCollections,,"flyWallet, userId, wallet"
+GET,/users/check-username,index.js,6532,নেই/পাওয়া যায়নি,না,usersCollections,,
+GET,/users/referred,index.js,6559,handler-এর ভেতরে manual,না,usersCollections,,
+GET,/admin/referrals/history,index.js,6622,handler-এর ভেতরে manual,না,usersCollections,,
+PUT,/profile/updateDetails/location,index.js,6827,handler-এর ভেতরে manual,না,usersCollections,,userLocation
+POST,/forgot-password,index.js,6867,নেই/পাওয়া যায়নি,না,usersCollections,,email
+POST,/reset-password/:id/:token,index.js,6896,নেই/পাওয়া যায়নি,না,usersCollections,,password
+POST,/api/user/block,index.js,6926,handler-এর ভেতরে manual,না,usersCollections,,userId
+POST,/api/user/unblock,index.js,6985,handler-এর ভেতরে manual,না,usersCollections,,userId
+GET,/api/user/blocked-list,index.js,7012,handler-এর ভেতরে manual,না,usersCollections,,
+GET,/peoples,index.js,7042,handler-এর ভেতরে manual,না,usersCollections,,
+GET,/thesis,index.js,7109,নেই/পাওয়া যায়নি,না,adminThesisCollections,,
+POST,/friend-request/send,index.js,7120,handler-এর ভেতরে manual,না,usersCollections,,recipientId
+GET,/friend-request/received,index.js,7181,handler-এর ভেতরে manual,না,usersCollections,,
+POST,/friend-request/accept,index.js,7241,handler-এর ভেতরে manual,না,usersCollections,,acceptId
+POST,/friend-request/reject,index.js,7322,handler-এর ভেতরে manual,না,usersCollections,,senderId
+POST,/friend-request/cancel,index.js,7352,handler-এর ভেতরে manual,না,usersCollections,,recipientId
+GET,/friend-request/sended,index.js,7383,handler-এর ভেতরে manual,না,usersCollections,,
+GET,/all-friends,index.js,7443,handler-এর ভেতরে manual,না,usersCollections,,
+GET,/api/user-friends/:userId,index.js,7506,handler-এর ভেতরে manual,না,usersCollections,,
+POST,/friend-request/unfriend,index.js,7580,handler-এর ভেতরে manual,না,usersCollections,,friendId
+POST,/opinion/post,index.js,7626,handler-এর ভেতরে manual,না,"opinionCollections, usersCollections",,postData
+GET,/opinion/posts,index.js,7693,handler-এর ভেতরে manual,না,usersCollections,,
+GET,/api/opinion/fast-posts,index.js,7751,handler-এর ভেতরে manual,না,usersCollections,,
+GET,/opinion/posts/:id,index.js,7857,handler-এর ভেতরে manual,না,opinionCollections,,
+POST,/opinion/like,index.js,7886,handler-এর ভেতরে manual,না,"opinionCollections, usersCollections",,postId
+POST,/opinion/unlike,index.js,7946,handler-এর ভেতরে manual,না,"opinionCollections, usersCollections",,postId
+POST,/opinion/comment,index.js,7990,handler-এর ভেতরে manual,না,"opinionCollections, usersCollections",,"comment, postId"
+POST,/opinion/share,index.js,8049,middleware,না,"adminPostCollections, opinionCollections, usersCollections",,"personalMessage, postId, postType"
+POST,/books/add,index.js,8147,handler-এর ভেতরে manual,না,"bookCollections, usersCollections",,bookAllData
+GET,/all-books,index.js,8184,handler-এর ভেতরে manual,না,bookCollections,,
+DELETE,/books/delete/:bookId,index.js,8203,handler-এর ভেতরে manual,না,"bookCollections, usersCollections",,
+POST,/books/request,index.js,8277,handler-এর ভেতরে manual,না,"bookCollections, onindoBookCollections, usersCollections",,"bookId, requestFaceUrl"
+POST,/books/request/cancel,index.js,8350,handler-এর ভেতরে manual,না,"bookCollections, onindoBookCollections, usersCollections",,bookId
+POST,/books/request/accept,index.js,8418,handler-এর ভেতরে manual,না,"bookCollections, onindoBookCollections, usersCollections",,"bookId, requestBy"
+POST,/onindo/books/request/owner-details,index.js,8486,middleware,না,onindoBookCollections,,"bookId, ownerLiveLocation, ownerNote"
+POST,/books/request/trans,index.js,8534,handler-এর ভেতরে manual,না,"bookCollections, onindoBookCollections, usersCollections",newNotification,"bookId, date, requestBy, requestName, time"
+POST,/books/request/confirm,index.js,8637,handler-এর ভেতরে manual,না,"bookCollections, bookTransCollections, onindoBookCollections, usersCollections",newNotification,"bookId, conditionPhotos, location"
+GET,/books/trans,index.js,8797,handler-এর ভেতরে manual,না,bookTransCollections,,
+POST,/books/return,index.js,8814,handler-এর ভেতরে manual,না,"bookCollections, bookTransCollections, usersCollections",,"bookId, date, ownerId, requestBy, requestName, time"
+POST,/onindo/books/request/owner-details,index.js,8899,middleware,না,onindoBookCollections,,"bookId, ownerLiveLocation, ownerNote"
+POST,/books/return/request,index.js,8950,handler-এর ভেতরে manual,না,bookCollections,,"bookId, ownerId, requestBy, requestName"
+POST,/books/return/accept,index.js,8984,handler-এর ভেতরে manual,না,"bookCollections, bookTransCollections",,bookId
+POST,/books/return/reject,index.js,9047,handler-এর ভেতরে manual,না,bookCollections,,bookId
+GET,/books/journey/:bookId,index.js,9081,handler-এর ভেতরে manual,না,"bookCollections, usersCollections",,
+GET,/books/defaulters,index.js,9214,নেই/পাওয়া যায়নি,না,usersCollections,,
+POST,/books/onindo/add,index.js,9320,handler-এর ভেতরে manual,না,"onindoBookCollections, usersCollections",,bookAllData
+GET,/all-onindo-books,index.js,9355,handler-এর ভেতরে manual,না,onindoBookCollections,,
+DELETE,/onindo/delete/:bookId,index.js,9374,handler-এর ভেতরে manual,না,"onindoBookCollections, usersCollections",,
+POST,/onindo/books/request,index.js,9450,handler-এর ভেতরে manual,না,"onindoBookCollections, usersCollections",,"bookId, requestFaceUrl"
+POST,/onindo/books/request/cancel,index.js,9520,handler-এর ভেতরে manual,না,"onindoBookCollections, usersCollections",,bookId
+POST,/onindo/books/request/trans,index.js,9585,handler-এর ভেতরে manual,না,"bookTransCollections, onindoBookCollections, usersCollections",,"bookId, date, requestBy, requestName, time"
+POST,/onindo/books/request/owner-details,index.js,9668,middleware,না,onindoBookCollections,,"bookId, ownerLiveLocation, ownerNote"
+GET,/books/onindo/user/:userId,index.js,9716,handler-এর ভেতরে manual,না,onindoBookCollections,,
+DELETE,/user/delete/:userId,index.js,9740,handler-এর ভেতরে manual,না,usersCollections,,
+DELETE,/post/delete/:postId,index.js,9790,handler-এর ভেতরে manual,না,"opinionCollections, usersCollections",,
+DELETE,/opinion/delete/:postId,index.js,9839,handler-এর ভেতরে manual,না,"opinionCollections, usersCollections",,
+PUT,/opinion/edit/:postId,index.js,9889,handler-এর ভেতরে manual,না,"opinionCollections, usersCollections",,description
+POST,/admin/post,index.js,9939,handler-এর ভেতরে manual,না,"adminPostCollections, usersCollections",,postData
+POST,/admin/thesis,index.js,9971,handler-এর ভেতরে manual,না,"adminThesisCollections, usersCollections",,postData
+POST,/admin/post-ai,index.js,10003,handler-এর ভেতরে manual,না,"adminAiPostCollections, usersCollections",,postData
+GET,/admin/post-ai,index.js,10035,নেই/পাওয়া যায়নি,না,adminAiPostCollections,,
+GET,/admin/post-ai/:postId,index.js,10046,নেই/পাওয়া যায়নি,না,adminAiPostCollections,,
+DELETE,/admin/post-ai/:id,index.js,10058,handler-এর ভেতরে manual,না,"adminAiPostCollections, usersCollections",,
+PUT,/admin/post-ai/:id,index.js,10097,handler-এর ভেতরে manual,না,"adminAiPostCollections, usersCollections",,postData
+GET,/all-home-books,index.js,10139,নেই/পাওয়া যায়নি,না,,,
+GET,/api/home/fast-posts,index.js,10237,handler-এর ভেতরে manual,না,usersCollections,,
+GET,/all-home-post/:id,index.js,10355,নেই/পাওয়া যায়নি,না,adminPostCollections,,
+POST,/admin-post/like,index.js,10367,handler-এর ভেতরে manual,না,"adminPostCollections, opinionCollections, usersCollections",,postId
+POST,/admin-post/comment,index.js,10417,handler-এর ভেতরে manual,না,"adminPostCollections, usersCollections",,"comment, postId"
+POST,/admin-post/unlike,index.js,10481,handler-এর ভেতরে manual,না,"adminPostCollections, usersCollections",,postId
+POST,/api/send-message,index.js,10524,handler-এর ভেতরে manual,না,"messagesCollections, usersCollections",,"messageText, receoientId, senderId"
+DELETE,/api/delete-message/:messageId,index.js,10569,handler-এর ভেতরে manual,না,"messagesCollections, usersCollections",messageDeleted,
+PUT,/api/messages/update/:messageId,index.js,10612,handler-এর ভেতরে manual,না,"messagesCollections, usersCollections",messageUpdated,"messageText, roomId"
+DELETE,/api/delete-conversation/:messageId,index.js,10650,handler-এর ভেতরে manual,না,"messagesCollections, usersCollections",,
+GET,/api/chat-users,index.js,10692,handler-এর ভেতরে manual,না,"messagesCollections, usersCollections",,
+GET,/api/messages/unread-count,index.js,10827,handler-এর ভেতরে manual,না,"messagesCollections, usersCollections",,
+GET,/api/messages/:userId,index.js,10857,handler-এর ভেতরে manual,না,usersCollections,,
+GET,/api/notifications/:userId,index.js,10911,handler-এর ভেতরে manual,না,usersCollections,,
+GET,/api/notifications/:userId/unread-count,index.js,10943,handler-এর ভেতরে manual,না,"notifyCollections, usersCollections",,
+PUT,/api/notifications/mark-read,index.js,10975,handler-এর ভেতরে manual,না,"notifyCollections, usersCollections",notificationsRead,"notificationIds, userId"
+GET,/api/messages/:userId/unread-count,index.js,11022,handler-এর ভেতরে manual,না,"messagesCollections, usersCollections",,
+PUT,/api/messages/mark-read,index.js,11054,handler-এর ভেতরে manual,না,"messagesCollections, usersCollections","messagesRead, unreadCountUpdate","roomId, senderId, userId"
+DELETE,/admin-post-delete/:postId,index.js,11111,handler-এর ভেতরে manual,না,"adminPostCollections, usersCollections",,
+DELETE,/admin/category-delete/:categoryId,index.js,11155,handler-এর ভেতরে manual,না,"homeCategoryCollection, usersCollections",,
+PUT,/admin/category-update/:categoryId,index.js,11193,handler-এর ভেতরে manual,না,"homeCategoryCollection, usersCollections",,category
+PUT,/admin-post-edit/:postId,index.js,11238,handler-এর ভেতরে manual,না,"adminPostCollections, usersCollections",,"message, title"
+POST,/admin/category-add,index.js,11286,handler-এর ভেতরে manual,না,"homeCategoryCollection, usersCollections",,category
+GET,/home-category,index.js,11323,নেই/পাওয়া যায়নি,না,,,
+PUT,/pdf-books/:id,index.js,11346,handler-এর ভেতরে manual,না,"pdfCollections, usersCollections",,
+DELETE,/pdf-books/:id,index.js,11407,handler-এর ভেতরে manual,না,"pdfCollections, usersCollections",,
+POST,/notes/add,index.js,11447,handler-এর ভেতরে manual,না,"noteCollections, usersCollections",,content
+GET,/notes,index.js,11495,handler-এর ভেতরে manual,না,usersCollections,,
+DELETE,/notes/:noteId,index.js,11530,handler-এর ভেতরে manual,না,"noteCollections, usersCollections",,
+POST,/add-organizations,index.js,11575,middleware,না,organizationCollections,,"address, description, email, orgName, phone, profileImage, website"
+GET,/api/v1/organizations,index.js,11650,নেই/পাওয়া যায়নি,না,,,
+GET,/api/v1/organizations/aprooved,index.js,11670,নেই/পাওয়া যায়নি,না,,,
+PATCH,/api/v1/organizations/:id/approve,index.js,11693,handler-এর ভেতরে manual,না,"organizationCollections, usersCollections",,orgType
+GET,/api/v1/organizations/:id,index.js,11742,নেই/পাওয়া যায়নি,না,organizationCollections,,
+GET,/api/v1/organizations/user/:userId,index.js,11771,নেই/পাওয়া যায়নি,না,,,
+POST,/organizations/:orgId/sections,index.js,11795,handler-এর ভেতরে manual,না,"organizationCollections, usersCollections",,"details, image, title, video"
+DELETE,/organizations/:orgId/sections/:sectionIndex,index.js,11859,handler-এর ভেতরে manual,না,"organizationCollections, usersCollections",,
+PUT,/organizations/:orgId/sections/:sectionIndex,index.js,11914,handler-এর ভেতরে manual,না,"organizationCollections, usersCollections",,"details, image, title, video"
+POST,/api/v1/activities,index.js,11980,handler-এর ভেতরে manual,না,"organizationCollections, usersCollections",,"date, details, image, organizationId, place, title"
+PUT,/api/v1/events/:activityId,index.js,12055,নেই/পাওয়া যায়নি,না,organizationCollections,,organizationId
+GET,/api/v1/activity/:id,index.js,12102,নেই/পাওয়া যায়নি,না,organizationCollections,,
+GET,/organizations/activities,index.js,12119,নেই/পাওয়া যায়নি,না,communityCollection,,
+PATCH,/api/v1/activities/:activityId/transfer-request,index.js,12194,middleware,না,organizationCollections,,orgId
+GET,/api/v1/admin/pending-event-transfers,index.js,12221,middleware,না,,,
+PATCH,/api/v1/admin/approve-event-transfer/:activityId,index.js,12259,middleware,না,organizationCollections,,
+PATCH,/api/v1/admin/reject-event-transfer/:activityId,index.js,12287,middleware,না,organizationCollections,,
+DELETE,/api/v1/activities/:activityId/:orgId,index.js,12314,নেই/পাওয়া যায়নি,না,organizationCollections,,
+PUT,/api/v1/activities/:activityId/:orgId,index.js,12338,নেই/পাওয়া যায়নি,না,organizationCollections,,"date, details, image, place, title"
+GET,/social-organization,index.js,12372,নেই/পাওয়া যায়নি,না,,,
+POST,/api/channels,index.js,12392,নেই/পাওয়া যায়নি,না,channelsCollection,,
+GET,/api/channels,index.js,12415,নেই/পাওয়া যায়নি,না,,,
+GET,/api/channels/admin,index.js,12428,নেই/পাওয়া যায়নি,না,,,
+POST,/api/admin/channels,index.js,12442,middleware,না,channelsCollection,,"avatar, description, isPinned, name, sortOrder"
+PATCH,/api/admin/channels/:channelId,index.js,12472,middleware,না,channelsCollection,,"avatar, description, isOfficial, isPinned, name, sortOrder, status"
+DELETE,/api/admin/channels/:channelId,index.js,12497,middleware,না,channelsCollection,,
+PATCH,/api/channels/:channelId/status,index.js,12511,নেই/পাওয়া যায়নি,না,channelsCollection,,status
+GET,/api/channels/:channelId,index.js,12534,নেই/পাওয়া যায়নি,না,channelsCollection,,
+POST,/api/channels/:channelId/join,index.js,12554,নেই/পাওয়া যায়নি,না,channelsCollection,,userId
+POST,/api/channels/:channelId/leave,index.js,12576,নেই/পাওয়া যায়নি,না,channelsCollection,,userId
+POST,/api/channels/:channelId/messages,index.js,12598,নেই/পাওয়া যায়নি,না,"channelMessagesCollection, channelsCollection, opinionCollections",channel:new_message,"broadcastToFeed, fileName, fileType, fileUrl, senderId, senderName, senderProfileImage, text, timestamp"
+GET,/api/channels/:channelId/messages,index.js,12702,নেই/পাওয়া যায়নি,না,,,
+PUT,/api/channels/:channelId/messages/:messageId,index.js,12720,নেই/পাওয়া যায়নি,না,channelMessagesCollection,,text
+GET,/api/channels/:channelId/messages/:messageId,index.js,12758,নেই/পাওয়া যায়নি,না,channelMessagesCollection,,
+DELETE,/api/channels/:channelId/messages/:messageId,index.js,12782,নেই/পাওয়া যায়নি,না,channelMessagesCollection,,
+GET,/books/nearby,index.js,12806,নেই/পাওয়া যায়নি,না,,,
+POST,/api/courses,index.js,12869,নেই/পাওয়া যায়নি,না,coursesCollection,,
+GET,/api/courses,index.js,12876,নেই/পাওয়া যায়নি,না,coursesCollection,,
+POST,/api/courses/:id/videos,index.js,12886,নেই/পাওয়া যায়নি,না,coursesCollection,,
+DELETE,/api/courses/:id/videos/:videoIndex,index.js,12919,নেই/পাওয়া যায়নি,না,coursesCollection,,
+DELETE,/api/courses/:id,index.js,12957,নেই/পাওয়া যায়নি,না,coursesCollection,,
+GET,/api/courses/:id,index.js,12976,নেই/পাওয়া যায়নি,না,coursesCollection,,
+POST,/market-seller-request,index.js,12995,handler-এর ভেতরে manual,না,"sellerCollections, usersCollections",,sellerData
+GET,/get-market-product,index.js,13033,নেই/পাওয়া যায়নি,না,productsCollection,,
+GET,/get-product/:productId,index.js,13046,নেই/পাওয়া যায়নি,না,productsCollection,,
+GET,/get-product-categories,index.js,13067,নেই/পাওয়া যায়নি,না,,,
+GET,/get-category/:categoryId,index.js,13080,নেই/পাওয়া যায়নি,না,,,
+GET,/get-product-category,index.js,13096,নেই/পাওয়া যায়নি,না,productsCollection,,
+GET,/search-products,index.js,13111,নেই/পাওয়া যায়নি,না,,,
+GET,/cart/:userId,index.js,13144,নেই/পাওয়া যায়নি,না,cartsCollection,,
+POST,/cart/add,index.js,13168,নেই/পাওয়া যায়নি,না,cartsCollection,,"product, quantity, userId"
+PATCH,/cart/update,index.js,13223,নেই/পাওয়া যায়নি,না,cartsCollection,,"productId, quantity, userId"
+DELETE,/cart/remove/:productId,index.js,13265,নেই/পাওয়া যায়নি,না,cartsCollection,,
+POST,/orders/create,index.js,13302,handler-এর ভেতরে manual,না,"cartsCollection, ordersCollection, productsCollection, usersCollections",walletUpdated,
+PATCH,/payments/:orderId/confirm,index.js,13548,নেই/পাওয়া যায়নি,না,ordersCollection,,
+GET,/payments/pending/:userId,index.js,13569,নেই/পাওয়া যায়নি,না,,,
+GET,/payments/confirmed/:userId,index.js,13590,নেই/পাওয়া যায়নি,না,,,
+PATCH,/payments/confirm/:orderId,index.js,13612,নেই/পাওয়া যায়নি,না,ordersCollection,,
+POST,/addresses,index.js,13627,নেই/পাওয়া যায়নি,না,addressesCollection,,addressData
+PUT,/addresses/:id,index.js,13671,নেই/পাওয়া যায়নি,না,addressesCollection,,addressData
+GET,/addresses/:userId,index.js,13727,নেই/পাওয়া যায়নি,না,,,
+DELETE,/addresses/:id,index.js,13752,নেই/পাওয়া যায়নি,না,addressesCollection,,
+GET,/seller-requests,index.js,13781,handler-এর ভেতরে manual,না,usersCollections,,
+PATCH,/seller-requests/:id,index.js,13805,handler-এর ভেতরে manual,না,"sellerCollections, usersCollections",,status
+GET,/sellers,index.js,13836,handler-এর ভেতরে manual,না,usersCollections,,
+PATCH,/sellers/:id/suspend,index.js,13867,handler-এর ভেতরে manual,না,"sellerCollections, usersCollections",,
+GET,/sellers/:id,index.js,13907,নেই/পাওয়া যায়নি,না,sellerCollections,,
+GET,/sellers/check/:userId,index.js,13922,নেই/পাওয়া যায়নি,না,sellerCollections,,
+GET,/seller-request/:userId,index.js,13945,নেই/পাওয়া যায়নি,না,sellerCollections,,
+POST,/add-seller-product,index.js,13963,handler-এর ভেতরে manual,না,productsCollection,,
+GET,/get-seller-products,index.js,13979,handler-এর ভেতরে manual,না,usersCollections,,
+DELETE,/delete-product/:id,index.js,14007,handler-এর ভেতরে manual,না,"productsCollection, usersCollections",,
+PUT,/update-product/:id,index.js,14048,নেই/পাওয়া যায়নি,না,"ordersCollection, productsCollection, usersCollections",,
+GET,/seller/orders/:vendorId,index.js,14112,নেই/পাওয়া যায়নি,না,,,
+PUT,/seller/orders/:orderId/item/:itemId,index.js,14132,নেই/পাওয়া যায়নি,না,ordersCollection,,status
+GET,/seller-payments,index.js,14217,handler-এর ভেতরে manual,না,usersCollections,,
+POST,/seller-withdraw,index.js,14264,handler-এর ভেতরে manual,না,"sellerCollections, usersCollections, withdrawsCollection",,"amount, method, methodDetails"
+GET,/seller-withdraw-history,index.js,14346,handler-এর ভেতরে manual,না,"sellerCollections, usersCollections",,
+PUT,/seller/profile,index.js,14369,middleware,না,sellerCollections,,"bankAccountNumber, bankName, businessAddress, businessName, businessType, mobilePaymentNumber, mobilePaymentProvider"
+PUT,/seller/profile,index.js,14407,middleware,না,sellerCollections,,"bankAccountNumber, bankName, businessAddress, businessName, businessType, mobilePaymentNumber, mobilePaymentProvider"
+POST,/user-withdraw,index.js,14445,handler-এর ভেতরে manual,না,"pointWithdrawCollection, usersCollections",,"amount, method, methodDetails"
+GET,/user-withdraw-history,index.js,14499,handler-এর ভেতরে manual,না,usersCollections,,
+GET,/get-admin-products,index.js,14518,handler-এর ভেতরে manual,না,usersCollections,,
+DELETE,/delete-admin-product/:id,index.js,14546,handler-এর ভেতরে manual,না,"productsCollection, usersCollections",,
+PUT,/update-admin-product/:id,index.js,14585,নেই/পাওয়া যায়নি,না,productsCollection,,
+POST,/add-admin-category,index.js,14609,handler-এর ভেতরে manual,না,usersCollections,,name
+PUT,/update-admin-category/:id,index.js,14654,handler-এর ভেতরে manual,না,usersCollections,,name
+DELETE,/delete-admin-category/:id,index.js,14697,handler-এর ভেতরে manual,না,usersCollections,,
+GET,/admin-products/orders,index.js,14735,handler-এর ভেতরে manual,না,usersCollections,,
+PATCH,/admin-products/orders/:orderId/status,index.js,14760,handler-এর ভেতরে manual,না,"ordersCollection, usersCollections",,status
+PATCH,/admin-products/orders/:orderId/payment,index.js,14797,handler-এর ভেতরে manual,না,"ordersCollection, usersCollections",,"adminNote, advanceDeliveryAmount, coinsUsed, deliveryCharges, dueAtDelivery, paymentMethod, status, subtotal, totalAmount"
+GET,/admin-wallate-withdrawData,index.js,14859,handler-এর ভেতরে manual,না,usersCollections,,
+GET,/admin-withdrawData,index.js,14882,handler-এর ভেতরে manual,না,usersCollections,,
+PATCH,/admin-withdraw/:withdrawId/status,index.js,14904,handler-এর ভেতরে manual,না,"currentCollection, pointWithdrawCollection, usersCollections, withdrawsCollection",,status
+GET,io,index.js,14967,নেই/পাওয়া যায়নি,না,,walletUpdated,
+GET,/seller/banner-requests/:sellerId,index.js,14980,handler-এর ভেতরে manual,না,usersCollections,,
+POST,/seller/banner-request,index.js,15003,handler-এর ভেতরে manual,না,"bannersCollection, usersCollections",,
+PATCH,/seller/banner-request/:bannerId,index.js,15038,handler-এর ভেতরে manual,না,"bannersCollection, usersCollections",,"ctaLink, ctaText, description, image, title"
+DELETE,/seller/banner-request/:bannerId,index.js,15082,handler-এর ভেতরে manual,না,"bannersCollection, usersCollections",,
+GET,/admin/banner-requests,index.js,15111,handler-এর ভেতরে manual,না,usersCollections,,
+PATCH,/admin/banner-request/:id/status,index.js,15134,handler-এর ভেতরে manual,না,"bannersCollection, usersCollections",,status
+GET,/user-all/orders/:userId,index.js,15169,নেই/পাওয়া যায়নি,না,,,
+GET,/home-banners,index.js,15187,নেই/পাওয়া যায়নি,না,,,
+GET,/products/latest,index.js,15201,নেই/পাওয়া যায়নি,না,,,
+GET,/products/most-popular-category,index.js,15216,নেই/পাওয়া যায়নি,না,,,
+GET,/products/top-rated,index.js,15255,নেই/পাওয়া যায়নি,না,,,
+GET,/products/featured,index.js,15270,নেই/পাওয়া যায়নি,না,,,
+POST,/employers/apply,index.js,15286,middleware,না,employersCollection,,
+GET,/employers/status,index.js,15329,middleware,হ্যাঁ,employersCollection,,
+GET,/admin/employers/requests,index.js,15349,middleware,না,employersCollection,,
+PATCH,/admin/employers/:id/reject,index.js,15399,middleware,না,employersCollection,,reason
+POST,/jobs,index.js,15439,middleware,না,"employersCollection, jobsCollection",,"category, deadline, description, experienceLevel, jobType, location, salaryMax, salaryMin, skills, title"
+GET,/jobs,index.js,15499,নেই/পাওয়া যায়নি,না,jobsCollection,,
+GET,/jobs/:id,index.js,15545,নেই/পাওয়া যায়নি,না,jobsCollection,,
+PATCH,/jobs/:id,index.js,15568,middleware,না,jobsCollection,,
+POST,/jobs/:id/apply,index.js,15613,middleware,না,"jobApplicationsCollection, jobsCollection",,"coverLetter, cvUrl"
+GET,/my-applications,index.js,15657,middleware,না,,,
+GET,/employer/jobs,index.js,15684,middleware,না,"employersCollection, jobsCollection",,
+POST,/projects,index.js,15757,middleware,না,projectsCollection,,"budget, budgetType, category, deadline, description, skills, title"
+GET,/projects,index.js,15801,নেই/পাওয়া যায়নি,না,projectsCollection,,
+GET,/projects/:id,index.js,15882,নেই/পাওয়া যায়নি,না,"projectsCollection, usersCollections",,
+POST,/projects/:id/proposals,index.js,15929,middleware,না,"projectsCollection, proposalsCollection",,"coverLetter, deliveryTime, hourlyRate, proposedPrice"
+GET,/projects/:id/proposals,index.js,15997,middleware,না,projectsCollection,,
+PATCH,/proposals/:id/status,index.js,16040,middleware,না,"projectsCollection, proposalsCollection",,status
+GET,/client/projects,index.js,16106,middleware,না,,,
+GET,/freelancer/proposals,index.js,16122,middleware,না,,,
+GET,/products/high-discounts,index.js,16149,নেই/পাওয়া যায়নি,না,,,
+POST,/upload/video,index.js,16186,নেই/পাওয়া যায়নি,না,,,
+DELETE,/upload/video/:publicId,index.js,16215,নেই/পাওয়া যায়নি,না,testCollection,,
+POST,/api/social-response/complaint,index.js,16267,নেই/পাওয়া যায়নি,না,socialComplaintsCollection,,"email, location, message, name, phone, priority"
+POST,/api/social-response/apply,index.js,16314,middleware,না,socialProfessionalsCollection,,type
+GET,/api/social-response/professionals,index.js,16344,নেই/পাওয়া যায়নি,না,,,
+POST,/api/social-response/book,index.js,16424,middleware,না,"conversationsCollection, socialAppointmentsCollection, socialProfessionalsCollection, usersCollections",,"date, professionalId, reason, time"
+GET,/api/prescriptions/incoming,index.js,16764,middleware,না,,,
+POST,/api/prescriptions/incoming/:id/respond,index.js,16784,middleware,না,"hospitalVaultTransfersCol, prescriptionsCollection",,action
+GET,/api/prescriptions,index.js,16855,middleware,না,,,
+POST,/api/prescriptions,index.js,16869,middleware,না,prescriptionsCollection,,"date, description, doctorHospitalName, fileType, fileUrl, title"
+DELETE,/api/prescriptions/:id,index.js,16894,middleware,না,prescriptionsCollection,,
+GET,/api/vault-alarms,index.js,16914,middleware,না,,,
+POST,/api/vault-alarms,index.js,16927,middleware,না,vaultAlarmsCollection,,"imageUrl, medicineName, message, slots, title"
+PATCH,/api/vault-alarms/:id/toggle,index.js,16968,middleware,না,vaultAlarmsCollection,,
+DELETE,/api/vault-alarms/:id,index.js,16987,middleware,না,"notifyCollections, vaultAlarmsCollection",newNotification,
+GET,/api/prescriptions/patient/:patientId,index.js,17066,middleware,না,"messagesCollections, notifyCollections, socialAppointmentsCollection, socialProfessionalsCollection, usersCollections","connected, receiveMessage, receiveNotify, userOnline",limit
+GET,/admin/communities,index.js,17543,middleware,না,"communityCoursesCollection, communityFollowsCollection, communityPostsCollection, usersCollections",,
+GET,/admin/communities/:id/details,index.js,17596,middleware,না,"communityChaptersCollection, communityCollection, communityCoursesCollection, communityEnrollmentsCollection, communityLessonsCollection, communityPostLikesCollection, usersCollections",,
+DELETE,/admin/communities/:id,index.js,17706,middleware,না,"communityCertificatesCollection, communityChaptersCollection, communityCollection, communityCoursesCollection, communityEnrollmentsCollection, communityExamAttemptsCollection, communityExamsCollection, communityFollowsCollection",,
+PATCH,/admin/communities/:id/verify,index.js,17786,middleware,না,communityCollection,,
+DELETE,/admin/posts/:postId,index.js,17828,middleware,না,"communityCertificatesCollection, communityChaptersCollection, communityCoursesCollection, communityEnrollmentsCollection, communityExamAttemptsCollection, communityExamsCollection, communityLessonsCollection, communityPostLikesCollection",,
+GET,/admin/communities/stats,index.js,17885,middleware,না,"communityCollection, communityCoursesCollection, communityEnrollmentsCollection, communityFollowsCollection, communityPostsCollection",,
+POST,/api/locations,index.js,17935,middleware,না,locationsCollection,,"area, coordinates, district, division, googleMapsUrl, thana, union"
+GET,/api/locations,index.js,18024,নেই/পাওয়া যায়নি,না,,,
+GET,/api/locations/hierarchy,index.js,18041,নেই/পাওয়া যায়নি,না,,,
+GET,/api/locations/:id,index.js,18100,নেই/পাওয়া যায়নি,না,locationsCollection,,
+PUT,/api/locations/:id,index.js,18129,middleware,না,locationsCollection,,"area, coordinates, district, division, googleMapsUrl, status, thana, union"
+DELETE,/api/locations/:id,index.js,18209,middleware,না,locationsCollection,,
+POST,/api/shops,index.js,18252,middleware,না,shopsCollection,,"contactNumber, mapLocation, paymentPercentage, shopCategory, shopImage, shopLocationId, shopName, shopOwnerName"
+POST,/api/shops/user-add,index.js,18310,middleware,না,shopsCollection,,"contactNumber, mapLocation, paymentPercentage, shopCategory, shopImage, shopLocationId, shopName, shopOwnerName"
+GET,/api/shops,index.js,18363,নেই/পাওয়া যায়নি,না,,,
+PUT,/api/shops/:id,index.js,18405,middleware,হ্যাঁ,shopsCollection,,"contactNumber, mapLocation, paymentPercentage, shopCategory, shopImage, shopLocationId, shopName, shopOwnerName, status"
+POST,/api/shops/:id/products,index.js,18486,middleware,না,"shopProductsCollection, shopsCollection",,
+GET,/api/shops/:id/products,index.js,18540,নেই/পাওয়া যায়নি,না,,,
+DELETE,/api/shops/products/:productId,index.js,18558,middleware,না,"shopProductsCollection, shopsCollection",,
+DELETE,/api/shops/:id,index.js,18590,middleware,হ্যাঁ,shopsCollection,,
+POST,/api/shops/:id/posts,index.js,18627,middleware,হ্যাঁ,"shopPostsCollection, shopsCollection",,"content, images"
+GET,/api/shops/posts/feed,index.js,18683,নেই/পাওয়া যায়নি,না,,,
+GET,/api/shops/:id/posts,index.js,18751,নেই/পাওয়া যায়নি,না,,,
+DELETE,/api/shops/posts/:postId,index.js,18769,middleware,হ্যাঁ,"shopPostsCollection, shopsCollection",,
+GET,/api/news-articles,index.js,18815,নেই/পাওয়া যায়নি,না,,,
+GET,/api/admin/news-articles,index.js,18834,middleware,না,,,
+POST,/api/admin/news-articles,index.js,18846,middleware,না,newsArticlesCollection,,"authorName, category, content, image, isFeatured, status, summary, title"
+PUT,/api/admin/news-articles/:id,index.js,18874,middleware,না,newsArticlesCollection,,"authorName, category, content, image, isFeatured, status, summary, title"
+DELETE,/api/admin/news-articles/:id,index.js,18901,middleware,না,newsArticlesCollection,,
+POST,/api/ai-assistant,index.js,18917,নেই/পাওয়া যায়নি,হ্যাঁ,,,"history, message"
+GET,/api/v1/auth/verify-sso-token,index.js,19010,handler-এর ভেতরে manual,হ্যাঁ,usersCollections,,
+GET,/admin/access-users,index.js,19057,middleware,হ্যাঁ,,,
+GET,/admin/search-users,index.js,19081,middleware,হ্যাঁ,,,
+POST,/admin/access-users,index.js,19118,middleware,হ্যাঁ,usersCollections,,"adminPermissions, email, name, number, password, role, userId"
+PUT,/admin/access-users/:id,index.js,19211,middleware,হ্যাঁ,usersCollections,,"adminPermissions, role"
+DELETE,/admin/access-users/:id,index.js,19261,middleware,হ্যাঁ,usersCollections,,
+GET,/api/news-portals,index.js,19301,নেই/পাওয়া যায়নি,না,,,
+GET,/api/admin/news-portals,index.js,19314,middleware,না,,,
+POST,/api/admin/news-portals,index.js,19327,middleware,না,newsPortalsCollection,,"accentColor, banglaName, category, isPinned, logo, name, sortOrder, tagline, url"
+POST,/api/admin/news-portals/seed,index.js,19377,middleware,না,newsPortalsCollection,,portals
+PUT,/api/admin/news-portals-reorder,index.js,19403,middleware,না,newsPortalsCollection,,orderedIds
+PUT,/api/admin/news-portals/:id,index.js,19427,middleware,না,newsPortalsCollection,,"accentColor, banglaName, category, isActive, isPinned, logo, name, sortOrder, tagline, url"
+DELETE,/api/admin/news-portals/:id,index.js,19466,middleware,না,newsPortalsCollection,,
+POST,/initiate,modules/epsPayment/epsRoutes.js,25,middleware,না,"epsTransactionsCollection, usersCollection",,"orderData, paymentType"
+GET,/callback,modules/epsPayment/epsRoutes.js,188,নেই/পাওয়া যায়নি,না,"cartsCollection, epsTransactionsCollection, ordersCollection, productsCollection, usersCollection","orderCreated, walletUpdated",
+GET,/status/:merchantTransactionId,modules/epsPayment/epsRoutes.js,418,নেই/পাওয়া যায়নি,না,epsTransactionsCollection,,
+POST,/complete-from-client,modules/epsPayment/epsRoutes.js,443,নেই/পাওয়া যায়নি,না,"cartsCollection, epsTransactionsCollection, ordersCollection, productsCollection, usersCollection",,merchantTransactionId
+POST,/register,modules/myHospital/hospitalPortalRoutes.js,40,নেই/পাওয়া যায়নি,না,hospitalsCol,hospital:new_registration,
+POST,/login,modules/myHospital/hospitalPortalRoutes.js,152,নেই/পাওয়া যায়নি,না,hospitalsCol,,"email, password"
+GET,/me,modules/myHospital/hospitalPortalRoutes.js,278,middleware,না,hospitalsCol,,
+GET,/stats,modules/myHospital/hospitalPortalRoutes.js,298,middleware,না,hospitalDoctorsCol,,
+GET,/tickets,modules/myHospital/hospitalPortalRoutes.js,367,middleware,না,,,
+GET,/tickets/verify/:identifier,modules/myHospital/hospitalPortalRoutes.js,426,middleware,না,hospitalTicketsCol,,
+PATCH,/tickets/:id/status,modules/myHospital/hospitalPortalRoutes.js,468,middleware,না,hospitalTicketsCol,hospital:ticket_status_updated,"remarks, status"
+GET,/doctors,modules/myHospital/hospitalPortalRoutes.js,523,middleware,না,,,
+POST,/doctors,modules/myHospital/hospitalPortalRoutes.js,537,middleware,না,"hospitalDoctorsCol, hospitalsCol",,
+PUT,/doctors/:id,modules/myHospital/hospitalPortalRoutes.js,605,middleware,না,hospitalDoctorsCol,,
+DELETE,/doctors/:id,modules/myHospital/hospitalPortalRoutes.js,642,middleware,না,hospitalDoctorsCol,,
+PATCH,/profile,modules/myHospital/hospitalPortalRoutes.js,662,middleware,না,hospitalsCol,,
+GET,/admin/hospitals,modules/myHospital/hospitalPortalRoutes.js,713,নেই/পাওয়া যায়নি,না,,,
+GET,/admin/hospitals/:id,modules/myHospital/hospitalPortalRoutes.js,770,নেই/পাওয়া যায়নি,না,"hospitalDoctorsCol, hospitalTicketsCol, hospitalsCol",,
+PUT,/admin/hospitals/:id,modules/myHospital/hospitalPortalRoutes.js,794,নেই/পাওয়া যায়নি,না,hospitalsCol,,
+DELETE,/admin/hospitals/:id,modules/myHospital/hospitalPortalRoutes.js,861,নেই/পাওয়া যায়নি,না,"hospitalDoctorsCol, hospitalsCol",,
+PATCH,/admin/hospitals/:id/status,modules/myHospital/hospitalPortalRoutes.js,884,নেই/পাওয়া যায়নি,না,"hospitalsCol, usersCol",hospital:status_changed,"remarks, status"
+GET,/vault/search,modules/myHospital/hospitalPortalRoutes.js,1012,middleware,না,,,
+GET,/vault/patient/:username,modules/myHospital/hospitalPortalRoutes.js,1091,middleware,না,,,
+POST,/vault/send-report,modules/myHospital/hospitalPortalRoutes.js,1146,middleware,না,"hospitalMessagesCol, hospitalVaultTransfersCol, hospitalsCol","hospital:new_message, hospital:vault_report_received","date, description, fileType, fileUrl, title, username"
+GET,/hospitals-and-doctors,modules/myHospital/myHospitalRoutes.js,161,নেই/পাওয়া যায়নি,না,"hospitalDoctorsCol, hospitalsCol",,
+POST,/conversations/init,modules/myHospital/myHospitalRoutes.js,180,middleware,না,"hospitalConversationsCol, hospitalMessagesCol",hospital:new_conversation,"initialMessage, locationPreference, problemCategory"
+GET,/conversations/my-active,modules/myHospital/myHospitalRoutes.js,246,middleware,না,hospitalConversationsCol,,
+GET,/conversations/:id/messages,modules/myHospital/myHospitalRoutes.js,269,middleware,হ্যাঁ,"hospitalConversationsCol, hospitalMessagesCol",,
+POST,/conversations/:id/messages,modules/myHospital/myHospitalRoutes.js,312,middleware,হ্যাঁ,"hospitalConversationsCol, hospitalMessagesCol","hospital:desk_message_update, hospital:new_message","messageType, metadata, text"
+GET,/tickets/my-tickets,modules/myHospital/myHospitalRoutes.js,368,middleware,না,,,
+GET,/tickets/:id,modules/myHospital/myHospitalRoutes.js,385,middleware,না,hospitalTicketsCol,,
+GET,/admin/conversations,modules/myHospital/myHospitalRoutes.js,405,middleware,না,,,
+GET,/admin/user-summary/:userId,modules/myHospital/myHospitalRoutes.js,439,middleware,না,usersCol,,
+POST,/admin/tickets/generate,modules/myHospital/myHospitalRoutes.js,489,middleware,না,"hospitalConversationsCol, hospitalMessagesCol, hospitalTicketsCol, hospitalsCol, usersCol","hospital:incoming_ticket, hospital:ticket_created","hospitalCode, patientUsername, userName"
+PATCH,/admin/conversations/:id/status,modules/myHospital/myHospitalRoutes.js,709,middleware,না,hospitalConversationsCol,hospital:status_change,status

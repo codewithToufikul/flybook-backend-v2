@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: flybook-v2-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: flybook
+      POSTGRES_PASSWORD: flybook_dev_password
+      POSTGRES_DB: flybook_v2
+    ports:
+      - "5433:5432"
+    volumes:
+      - flybook_v2_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flybook -d flybook_v2"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    container_name: flybook-v2-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6380:6379"
+    volumes:
+      - flybook_v2_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  flybook_v2_pgdata:
+  flybook_v2_redisdata:

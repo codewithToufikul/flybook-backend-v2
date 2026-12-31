@@ -1,0 +1,67 @@
+import express, { type Express } from "express";
+import cors from "cors";
+import helmet from "helmet";
+import pinoHttp from "pino-http";
+import { randomUUID } from "node:crypto";
+import { env } from "./config/env";
+import { logger } from "./config/logger";
+import { apiRateLimit } from "./shared/middleware/rate-limit";
+import { errorHandler, notFoundHandler } from "./shared/middleware/error-handler";
+import { createHealthRouter } from "./modules/health/health.routes";
+import { createAuthRouter } from "./modules/auth/auth.routes";
+import { createUsersRouter } from "./modules/users/users.routes";
+import { createDevicesRouter } from "./modules/devices/devices.routes";
+import { createSocialRouter } from "./modules/social/social.routes";
+import type { HealthCheckers } from "./modules/health/health.service";
+import { sendSuccess } from "./shared/utils/response";
+
+export interface AppOptions {
+  healthCheckers?: HealthCheckers;
+}
+
+export function createApp(options: AppOptions = {}): Express {
+  const app = express();
+
+  app.disable("x-powered-by");
+  app.set("trust proxy", 1);
+
+  app.use(helmet());
+  app.use(
+    cors({
+      origin(origin, callback) {
+        // Mobile app / curl-এর origin থাকে না; browser-এর জন্য whitelist
+        if (!origin || env.CORS_ORIGINS.includes(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(new Error("Origin not allowed by CORS"));
+      },
+      credentials: true,
+    }),
+  );
+  app.use(express.json({ limit: "2mb" }));
+  app.use(express.urlencoded({ extended: true, limit: "2mb" }));
+  app.use(
+    pinoHttp({
+      logger,
+      genReqId: () => randomUUID(),
+      autoLogging: { ignore: (req) => req.url === "/api/v2/health" },
+    }),
+  );
+  app.use("/api", apiRateLimit);
+
+  app.get("/", (_req, res) => {
+    sendSuccess(res, { name: "flybook-backend-v2", version: "0.1.0", phase: 1 });
+  });
+  app.use("/api/v2/health", createHealthRouter(options.healthCheckers));
+
+  app.use("/api/v2/auth", createAuthRouter());
+  app.use("/api/v2/users", createUsersRouter());
+  app.use("/api/v2/devices", createDevicesRouter());
+  app.use("/api/v2", createSocialRouter());
+  // পরের phase: social, community, chat, call, wallet, marketplace ...
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return app;
+}

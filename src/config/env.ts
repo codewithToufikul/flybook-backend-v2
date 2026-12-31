@@ -1,0 +1,48 @@
+import "dotenv/config";
+import { z } from "zod";
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  DATABASE_URL: z.string().url(),
+  REDIS_URL: z.string().url(),
+  CORS_ORIGINS: z
+    .string()
+    .default("http://localhost:5173")
+    .transform((value) =>
+      value
+        .split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    ),
+  JWT_ACCESS_SECRET: z.string().min(32),
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(900),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+  OTP_TTL_MINUTES: z.coerce.number().int().min(1).max(60).default(10),
+  OTP_DELIVERY: z.enum(["console", "disabled"]).default("console"),
+  LOG_LEVEL: z
+    .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+    .default("info"),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+// Production-এ OTP console-এ ছাপানো যাবে না
+const refinedEnvSchema = envSchema.refine(
+  (value) => !(value.NODE_ENV === "production" && value.OTP_DELIVERY === "console"),
+  { message: "OTP_DELIVERY=console is not allowed in production" },
+);
+
+/** Env ভুল থাকলে server চালুই হবে না — fail fast, চুপচাপ ভুল চলার চেয়ে ভালো। */
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const parsed = refinedEnvSchema.safeParse(source);
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+      .join("; ");
+    throw new Error(`Invalid environment variables — ${issues}`);
+  }
+  return parsed.data;
+}
+
+export const env = loadEnv();

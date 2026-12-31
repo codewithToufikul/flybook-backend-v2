@@ -1,0 +1,9 @@
+process.env.NODE_ENV = "test";
+process.env.PORT = "4001";
+process.env.DATABASE_URL =
+  "postgresql://flybook:flybook_dev_password@localhost:5433/flybook_v2?schema=public";
+process.env.REDIS_URL = "redis://localhost:6380";
+process.env.CORS_ORIGINS = "http://localhost:5173";
+process.env.LOG_LEVEL = "silent";
+process.env.JWT_ACCESS_SECRET = "test-secret-at-least-32-characters-long";
+process.env.OTP_DELIVERY = "disabled";
