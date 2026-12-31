@@ -27,6 +27,16 @@ function sessionMeta(req: Request) {
 export function createAuthRouter(): Router {
   const router = Router();
 
+  router.post("/change-email/request", requireAuth, otpRateLimit, validate({ body: z.object({ newEmail: z.string().trim().toLowerCase().email().max(254) }) }), async (req, res, next) => {
+    try { sendSuccess(res, await authService.requestEmailChange(getAuthUser(req).id, req.body.newEmail)); } catch (error) { next(error); }
+  });
+  router.post("/change-email/confirm", requireAuth, validate({ body: z.object({
+    newEmail: z.string().trim().toLowerCase().email().max(254),
+    otp: z.string().regex(/^\d{6}$/),
+  }) }), async (req, res, next) => {
+    try { sendSuccess(res, await authService.confirmEmailChange(getAuthUser(req).id, req.body.newEmail, req.body.otp)); } catch (error) { next(error); }
+  });
+
   router.post("/phone-otp", requireAuth, otpRateLimit, validate({ body: z.object({ phone: z.string().trim().min(6).max(20) }) }), async (req, res, next) => {
     try { sendSuccess(res, await authService.requestPhoneOtp(getAuthUser(req).id, req.body.phone)); } catch (error) { next(error); }
   });

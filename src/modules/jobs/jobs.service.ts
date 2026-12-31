@@ -56,15 +56,17 @@ export async function listJobs(query: { search?: string; category?: string; jobT
     jobs: await prisma.job.findMany({
       where: {
         status: "OPEN",
-        OR: [{ deadline: null }, { deadline: { gt: new Date() } }],
+        AND: [
+          { OR: [{ deadline: null }, { deadline: { gt: new Date() } }] },
+          ...(query.search ? [{ OR: [
+            { title: { contains: query.search, mode: "insensitive" as const } },
+            { description: { contains: query.search, mode: "insensitive" as const } },
+          ] }] : []),
+        ],
         ...(query.category ? { category: query.category } : {}),
         ...(query.jobType ? { jobType: query.jobType } : {}),
         ...(query.location ? { location: { contains: query.location, mode: "insensitive" } } : {}),
         ...(query.experienceLevel ? { experienceLevel: query.experienceLevel } : {}),
-        ...(query.search ? { OR: [
-          { title: { contains: query.search, mode: "insensitive" } },
-          { description: { contains: query.search, mode: "insensitive" } },
-        ] } : {}),
       },
       include: { employer: { select: publicUser }, _count: { select: { applications: true } } },
       orderBy: { createdAt: "desc" },
@@ -145,7 +147,7 @@ export async function listProjects(query: { search?: string; category?: string; 
       where: {
         status: "OPEN",
         ...(query.category ? { category: query.category } : {}),
-        ...(query.search ? { title: { contains: query.search, mode: "insensitive" } } : {}),
+        ...(query.search ? { title: { contains: query.search, mode: "insensitive" as const } } : {}),
       },
       include: { client: { select: publicUser } },
       orderBy: { createdAt: "desc" },

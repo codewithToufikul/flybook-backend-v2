@@ -67,14 +67,14 @@ export function createApp(options: AppOptions = {}): Express {
   app.use("/api", apiRateLimit);
 
   app.get("/", (_req, res) => {
-    sendSuccess(res, { name: "flybook-backend-v2", version: "0.1.0", phase: 19 });
+    sendSuccess(res, { name: "flybook-backend-v2", version: "0.1.0", phase: 20 });
   });
   app.use("/api/v2/health", createHealthRouter(options.healthCheckers));
 
   app.use("/api/v2/auth", createAuthRouter());
+  app.use("/api/v2", createSocialRouter());
   app.use("/api/v2/users", createUsersRouter());
   app.use("/api/v2/devices", createDevicesRouter());
-  app.use("/api/v2", createSocialRouter());
   app.use("/api/v2", createCommunityRouter());
   app.use("/api/v2", createChannelRouter());
   app.use("/api/v2", createNewsRouter());

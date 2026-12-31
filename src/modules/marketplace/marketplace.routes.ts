@@ -35,6 +35,15 @@ export function createMarketplaceRouter(): Router {
       }));
     } catch (e) { next(e); }
   });
+  router.get("/products/top-rated", async (_req, res, next) => {
+    try { sendSuccess(res, await svc.topRatedProducts()); } catch (e) { next(e); }
+  });
+  router.get("/products/high-discounts", async (_req, res, next) => {
+    try { sendSuccess(res, await svc.highDiscountProducts()); } catch (e) { next(e); }
+  });
+  router.get("/categories/popular", async (_req, res, next) => {
+    try { sendSuccess(res, await svc.mostPopularCategories()); } catch (e) { next(e); }
+  });
   router.get("/products/:id", async (req, res, next) => {
     try { sendSuccess(res, await svc.getProduct(getRequiredParam(req, "id"))); } catch (e) { next(e); }
   });
@@ -43,6 +52,9 @@ export function createMarketplaceRouter(): Router {
   });
   router.get("/shops", validate({ query: z.object({ district: z.string().max(80).optional() }) }), async (req, res, next) => {
     try { sendSuccess(res, await svc.listShops(typeof req.query.district === "string" ? req.query.district : undefined)); } catch (e) { next(e); }
+  });
+  router.get("/shops/posts/feed", async (_req, res, next) => {
+    try { sendSuccess(res, await svc.shopPostFeed()); } catch (e) { next(e); }
   });
   router.get("/shops/:id", async (req, res, next) => {
     try { sendSuccess(res, await svc.getShop(getRequiredParam(req, "id"))); } catch (e) { next(e); }
@@ -183,15 +195,6 @@ export function createMarketplaceRouter(): Router {
   router.get("/categories/:id", async (req, res, next) => {
     try { sendSuccess(res, await svc.getCategory(getRequiredParam(req, "id"))); } catch (e) { next(e); }
   });
-  router.get("/products/top-rated", async (_req, res, next) => {
-    try { sendSuccess(res, await svc.topRatedProducts()); } catch (e) { next(e); }
-  });
-  router.get("/products/high-discounts", async (_req, res, next) => {
-    try { sendSuccess(res, await svc.highDiscountProducts()); } catch (e) { next(e); }
-  });
-  router.get("/categories/popular", async (_req, res, next) => {
-    try { sendSuccess(res, await svc.mostPopularCategories()); } catch (e) { next(e); }
-  });
   router.get("/admin/products", manage, async (_req, res, next) => {
     try { sendSuccess(res, await svc.adminProducts()); } catch (e) { next(e); }
   });
@@ -218,9 +221,6 @@ export function createMarketplaceRouter(): Router {
   });
   router.patch("/admin/shops/:id", manage, validate({ body: z.object({ status: z.enum(["APPROVED", "REJECTED", "SUSPENDED"]) }) }), async (req, res, next) => {
     try { sendSuccess(res, await svc.reviewShop(getRequiredParam(req, "id"), req.body.status)); } catch (e) { next(e); }
-  });
-  router.get("/shops/posts/feed", async (_req, res, next) => {
-    try { sendSuccess(res, await svc.shopPostFeed()); } catch (e) { next(e); }
   });
   router.delete("/shops/:id/products/:productId", async (req, res, next) => {
     try { sendSuccess(res, await svc.deleteShopProduct(getAuthUser(req), getRequiredParam(req, "id"), getRequiredParam(req, "productId"))); } catch (e) { next(e); }

@@ -80,6 +80,7 @@ export async function listProducts(query: { search?: string; categoryId?: string
         status: "ACTIVE",
         deletedAt: null,
         stock: { gt: 0 },
+        seller: { sellerProfile: { status: "APPROVED" } },
         ...(query.categoryId ? { categoryId: query.categoryId } : {}),
         ...(query.featured ? { isFeatured: true } : {}),
         ...(query.search
@@ -380,6 +381,17 @@ async function refundOrder(tx: Prisma.TransactionClient, orderId: string): Promi
       referenceType: "order", referenceId: order.id,
     });
   }
+  // EPS দিয়ে pay করা টাকা cash wallet-এ ফেরত
+  const epsPaid = await tx.payment.aggregate({
+    where: { orderId: order.id, status: "PAID" },
+    _sum: { amountPoisa: true },
+  });
+  if ((epsPaid._sum.amountPoisa ?? 0) > 0) {
+    await applyLedger(tx, {
+      userId: order.buyerId, asset: "CASH", type: "ORDER_REFUND", amount: epsPaid._sum.amountPoisa as number,
+      referenceType: "order-eps-refund", referenceId: order.id,
+    });
+  }
   for (const item of order.items) {
     if (item.productId) {
       await tx.product.updateMany({
@@ -487,7 +499,7 @@ export async function listShops(district?: string) {
 }
 export async function getShop(id: string) {
   const shop = await prisma.shop.findFirst({
-    where: { id, deletedAt: null },
+    where: { id, deletedAt: null, status: "APPROVED" },
     include: { owner: { select: sellerPublic }, products: true, posts: { orderBy: { createdAt: "desc" } } },
   });
   if (!shop) throw AppError.notFound("Shop not found");

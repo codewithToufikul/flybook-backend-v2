@@ -12,6 +12,7 @@ import {
   safeEqualHex,
   signAccessToken,
 } from "../../shared/auth/tokens";
+import { notify } from "../notification/notification.service";
 import { otpSender } from "./otp-sender";
 import type { LoginInput, RegisterInput } from "./auth.schemas";
 
@@ -150,6 +151,12 @@ export async function register(input: RegisterInput) {
     },
   });
   await issueOtp(user.email, "EMAIL_VERIFY");
+  if (referrer) {
+    await notify({
+      userId: referrer.id, actorId: user.id, type: "SYSTEM",
+      title: "New referral", body: "তোমার referral দিয়ে একজন join করেছে",
+    }).catch(() => undefined);
+  }
   return { user: toPublicUser(user), message: "OTP sent to email" };
 }
 
@@ -310,6 +317,22 @@ export async function verifyPhone(userId: string, phone: string, code: string) {
   const user = await prisma.user.update({
     where: { id: userId },
     data: { phone, phoneVerifiedAt: new Date() },
+  });
+  return { user: toPublicUser(user) };
+}
+
+export async function requestEmailChange(userId: string, newEmail: string) {
+  const existing = await prisma.user.findUnique({ where: { email: newEmail }, select: { id: true } });
+  if (existing && existing.id !== userId) throw AppError.conflict("এই email অন্য account-এ আছে");
+  await issueOtp(newEmail, "EMAIL_VERIFY");
+  return { message: "নতুন email-এ OTP পাঠানো হয়েছে" };
+}
+
+export async function confirmEmailChange(userId: string, newEmail: string, code: string) {
+  await verifyOtp(newEmail, "EMAIL_VERIFY", code);
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: { email: newEmail, emailVerifiedAt: new Date() },
   });
   return { user: toPublicUser(user) };
 }
