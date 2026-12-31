@@ -1,14 +1,12 @@
 import { Worker } from "bullmq";
-import { readFileSync } from "node:fs";
 import nodemailer from "nodemailer";
 import { env } from "../../config/env";
 import { logger } from "../../config/logger";
-import { prisma } from "../db/prisma";
 import { QUEUE_NAMES, queueConnection } from "./queues";
 
 /**
- * Push (FCM) ও email worker।
- * Firebase/SMTP config না থাকলে worker চলবে কিন্তু পাঠাবে না — শুধু log।
+ * Push (OneSignal) ও email worker।
+ * OneSignal/SMTP config না থাকলে worker চলবে কিন্তু পাঠাবে না — শুধু log।
  * আসল credential .env-এ, code-এ কখনো নয়।
  */
 interface PushJob {
@@ -23,45 +21,39 @@ interface EmailJob {
   text: string;
 }
 
-let firebaseApp: import("firebase-admin/app").App | null = null;
-async function getFirebaseApp() {
-  if (!env.FIREBASE_SERVICE_ACCOUNT_PATH) return null;
-  if (firebaseApp) return firebaseApp;
-  const { initializeApp, cert } = await import("firebase-admin/app");
-  const serviceAccount = JSON.parse(readFileSync(env.FIREBASE_SERVICE_ACCOUNT_PATH, "utf8")) as Record<string, string>;
-  firebaseApp = initializeApp({ credential: cert(serviceAccount) });
-  return firebaseApp;
-}
-
+/**
+ * OneSignal push — user-কে external_id দিয়ে target করা হয়।
+ * App-এ login-এর পর OneSignal.login(userId) ডাকলেই device ওই user-এর সঙ্গে যুক্ত হয়,
+ * তাই server-কে FCM token নিজে সামলাতে হয় না।
+ */
 async function sendPush(job: PushJob): Promise<void> {
-  const app = await getFirebaseApp();
-  if (!app) {
-    logger.debug({ userId: job.userId, title: job.title }, "Push skipped — Firebase not configured");
+  if (!env.ONESIGNAL_APP_ID || !env.ONESIGNAL_API_KEY) {
+    logger.debug({ userId: job.userId, title: job.title }, "Push skipped — OneSignal not configured");
     return;
   }
-  const devices = await prisma.device.findMany({
-    where: { userId: job.userId, fcmToken: { not: null } },
-    select: { id: true, fcmToken: true },
-  });
-  const tokens = devices.map((d) => d.fcmToken).filter((t): t is string => Boolean(t));
-  if (tokens.length === 0) return;
-  const { getMessaging } = await import("firebase-admin/messaging");
   const isCall = job.data.type === "CALL";
-  const response = await getMessaging(app).sendEachForMulticast({
-    tokens,
-    ...(isCall ? {} : { notification: { title: job.title, body: job.body } }),
-    data: { ...job.data, title: job.title, body: job.body },
-    android: { priority: "high" },
-    apns: {
-      headers: { "apns-priority": "10", ...(isCall ? { "apns-push-type": "voip" } : {}) },
-      payload: { aps: { sound: "default", contentAvailable: true } },
+  const response = await fetch("https://api.onesignal.com/notifications", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Key ${env.ONESIGNAL_API_KEY}`,
     },
+    body: JSON.stringify({
+      app_id: env.ONESIGNAL_APP_ID,
+      target_channel: "push",
+      include_aliases: { external_id: [job.userId] },
+      headings: { en: job.title },
+      contents: { en: job.body || job.title },
+      data: job.data,
+      priority: 10,
+      ...(isCall ? { android_channel_id: env.ONESIGNAL_CALL_CHANNEL_ID, ios_sound: "default" } : {}),
+    }),
   });
-  // মৃত token মুছে ফেলো — পুরনো code-এ এটা ছিল না
-  const deadIds = response.responses
-    .map((r, i) => (!r.success && r.error?.code === "messaging/registration-token-not-registered" ? devices[i]?.id : undefined))
-    .filter((id): id is string => Boolean(id));
-  if (deadIds.length > 0) await prisma.device.deleteMany({ where: { id: { in: deadIds } } });
+  const result = (await response.json().catch(() => ({}))) as { id?: string; errors?: unknown };
+  if (!response.ok || !result.id) {
+    // id খালি মানে কোনো subscribed device পাওয়া যায়নি — error নয়, শুধু log
+    logger.warn({ userId: job.userId, status: response.status, errors: result.errors }, "OneSignal push not delivered");
+  }
 }
 
 async function sendEmail(job: EmailJob): Promise<void> {
