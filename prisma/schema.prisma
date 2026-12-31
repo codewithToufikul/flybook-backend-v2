@@ -108,6 +108,14 @@ model User {
   jobApplications   JobApplication[]
   projects          Project[]
   proposals         Proposal[]
+  organizations     Organization[]
+  professionalProfile ProfessionalProfile?
+  appointments      Appointment[]
+  prescriptions     Prescription[]
+  vaultAlarms       VaultAlarm[]
+  hospitalProfile   Hospital?
+  hospitalConversations HospitalConversation[]
+  hospitalTickets   HospitalTicket[]
 
   @@index([status, createdAt])
   @@map("users")
@@ -1363,4 +1371,256 @@ model Proposal {
 
   @@unique([projectId, freelancerId])
   @@map("proposals")
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum AppointmentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+  FINISHED
+}
+
+enum HospitalConversationStatus {
+  WAITING
+  ACTIVE
+  SUGGESTED
+  TICKET_GENERATED
+  COMPLETED
+  CLOSED
+}
+
+enum TicketStatus {
+  ISSUED
+  ARRIVED
+  COMPLETED
+  CANCELLED
+}
+
+model Organization {
+  id            String         @id @default(cuid())
+  legacyMongoId String?        @unique @map("legacy_mongo_id")
+  ownerId       String         @map("owner_id")
+  owner         User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name          String
+  email         String?
+  phone         String?
+  website       String?
+  address       String?
+  description   String?
+  imageUrl      String?        @map("image_url")
+  status        ApprovalStatus @default(PENDING)
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  sections      OrgSection[]
+  events        OrgEvent[]
+
+  @@index([status, createdAt])
+  @@map("organizations")
+}
+
+model OrgSection {
+  id             String       @id @default(cuid())
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  title          String
+  details        String?
+  imageUrl       String?      @map("image_url")
+  videoUrl       String?      @map("video_url")
+  sortOrder      Int          @default(0) @map("sort_order")
+
+  @@map("org_sections")
+}
+
+model OrgEvent {
+  id             String       @id @default(cuid())
+  organizationId String       @map("organization_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  title          String
+  description    String?
+  place          String?
+  imageUrl       String?      @map("image_url")
+  startsAt       DateTime     @map("starts_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  @@index([startsAt])
+  @@map("org_events")
+}
+
+model ProfessionalProfile {
+  id            String         @id @default(cuid())
+  userId        String         @unique @map("user_id")
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          String
+  title         String?
+  description   String?
+  dailyLimit    Int            @default(10) @map("daily_limit")
+  status        ApprovalStatus @default(PENDING)
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  appointments  Appointment[]
+
+  @@index([type, status])
+  @@map("professional_profiles")
+}
+
+model Appointment {
+  id             String            @id @default(cuid())
+  professionalId String            @map("professional_id")
+  professional   ProfessionalProfile @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  userId         String            @map("user_id")
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date           String
+  time           String
+  reason         String?
+  status         AppointmentStatus @default(PENDING)
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  @@unique([professionalId, date, time])
+  @@index([userId, status])
+  @@map("appointments")
+}
+
+model Complaint {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  name      String
+  phone     String
+  email     String?
+  location  String?
+  message   String
+  priority  String   @default("normal")
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([status, createdAt])
+  @@map("complaints")
+}
+
+model Prescription {
+  id                 String   @id @default(cuid())
+  userId             String   @map("user_id")
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title              String
+  description        String?
+  doctorHospitalName String?  @map("doctor_hospital_name")
+  fileUrl            String   @map("file_url")
+  fileType           String?  @map("file_type")
+  date               String?
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("prescriptions")
+}
+
+model VaultAlarm {
+  id           String   @id @default(cuid())
+  userId       String   @map("user_id")
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title        String
+  medicineName String   @map("medicine_name")
+  message      String?
+  imageUrl     String?  @map("image_url")
+  slots        Json
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([userId, active])
+  @@map("vault_alarms")
+}
+
+model Hospital {
+  id                     String         @id @default(cuid())
+  legacyMongoId          String?        @unique @map("legacy_mongo_id")
+  ownerId                String         @unique @map("owner_id")
+  owner                  User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name                   String
+  code                   String?
+  email                  String?
+  phone                  String?
+  city                   String?
+  address                String?
+  departments            String[]       @default([])
+  defaultDiscountPercent Int            @default(20) @map("default_discount_percent")
+  licenseNumber          String?        @map("license_number")
+  status                 ApprovalStatus @default(PENDING)
+  createdAt              DateTime       @default(now()) @map("created_at")
+  updatedAt              DateTime       @updatedAt @map("updated_at")
+  doctors                HospitalDoctor[]
+  tickets                HospitalTicket[]
+
+  @@index([status])
+  @@map("hospitals")
+}
+
+model HospitalDoctor {
+  id            String   @id @default(cuid())
+  hospitalId    String   @map("hospital_id")
+  hospital      Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  name          String
+  specialty     String?
+  feePoisa      Int      @default(0) @map("fee_poisa")
+  available     Boolean  @default(true)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([hospitalId, available])
+  @@map("hospital_doctors")
+}
+
+model HospitalConversation {
+  id               String                     @id @default(cuid())
+  patientId        String                     @map("patient_id")
+  patient          User                       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  problemCategory  String?                    @map("problem_category")
+  locationPreference String?                  @map("location_preference")
+  status           HospitalConversationStatus @default(WAITING)
+  createdAt        DateTime                   @default(now()) @map("created_at")
+  updatedAt        DateTime                   @updatedAt @map("updated_at")
+  messages         HospitalMessage[]
+
+  @@index([status, createdAt])
+  @@map("hospital_conversations")
+}
+
+model HospitalMessage {
+  id             String               @id @default(cuid())
+  conversationId String               @map("conversation_id")
+  conversation   HospitalConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String               @map("sender_id")
+  senderRole     String               @map("sender_role")
+  text           String
+  createdAt      DateTime             @default(now()) @map("created_at")
+
+  @@index([conversationId, createdAt])
+  @@map("hospital_messages")
+}
+
+model HospitalTicket {
+  id              String       @id @default(cuid())
+  ticketNumber    String       @unique @map("ticket_number")
+  patientId       String       @map("patient_id")
+  patient         User         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  hospitalId      String?      @map("hospital_id")
+  hospital        Hospital?    @relation(fields: [hospitalId], references: [id], onDelete: SetNull)
+  hospitalName    String       @map("hospital_name")
+  doctorName      String       @map("doctor_name")
+  appointmentDate String       @map("appointment_date")
+  feePoisa        Int          @map("fee_poisa")
+  discountPercent Int          @map("discount_percent")
+  discountPoisa   Int          @map("discount_poisa")
+  payablePoisa    Int          @map("payable_poisa")
+  status          TicketStatus @default(ISSUED)
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  @@index([patientId, createdAt])
+  @@map("hospital_tickets")
 }
