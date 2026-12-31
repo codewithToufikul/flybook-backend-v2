@@ -87,6 +87,8 @@ model User {
   notificationsActed Notification[] @relation("NotificationActor")
   callsMade     CallSession[]  @relation("CallCaller")
   callsReceived CallSession[]  @relation("CallCallee")
+  wallet        Wallet?
+  withdrawRequests WithdrawRequest[]
 
   @@index([status, createdAt])
   @@map("users")
@@ -605,4 +607,87 @@ model CallSession {
   @@index([calleeId, startedAt])
   @@index([status, startedAt])
   @@map("call_sessions")
+}
+
+enum WalletAsset {
+  COIN
+  CASH
+}
+enum LedgerType {
+  BROWSING_REWARD
+  TRANSFER_IN
+  TRANSFER_OUT
+  ORDER_PAYMENT
+  ORDER_REFUND
+  SELLER_EARNING
+  WITHDRAW_HOLD
+  WITHDRAW_REFUND
+  WITHDRAW_PAID
+  ESCROW_HOLD
+  ESCROW_RELEASE
+  ESCROW_REFUND
+  ADMIN_ADJUST
+  PAYMENT_TOPUP
+  REFERRAL_BONUS
+}
+enum WithdrawStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PAID
+}
+enum WithdrawMethod {
+  BKASH
+  NAGAD
+  BANK
+}
+
+model Wallet {
+  id String @id @default(cuid())
+  userId String @unique @map("user_id")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coinBalance Int @default(0) @map("coin_balance")
+  cashBalancePoisa Int @default(0) @map("cash_balance_poisa")
+  heldCoin Int @default(0) @map("held_coin")
+  heldCashPoisa Int @default(0) @map("held_cash_poisa")
+  lastBrowsingClaimAt DateTime? @map("last_browsing_claim_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  ledger LedgerEntry[]
+  @@map("wallets")
+}
+model LedgerEntry {
+  id String @id @default(cuid())
+  legacyMongoId String? @unique @map("legacy_mongo_id")
+  walletId String @map("wallet_id")
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  asset WalletAsset
+  type LedgerType
+  amount Int
+  balanceAfter Int @map("balance_after")
+  referenceType String? @map("reference_type")
+  referenceId String? @map("reference_id")
+  idempotencyKey String? @unique @map("idempotency_key")
+  note String?
+  createdAt DateTime @default(now()) @map("created_at")
+  @@index([walletId, createdAt])
+  @@index([referenceType, referenceId])
+  @@map("ledger_entries")
+}
+model WithdrawRequest {
+  id String @id @default(cuid())
+  legacyMongoId String? @unique @map("legacy_mongo_id")
+  userId String @map("user_id")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amountPoisa Int @map("amount_poisa")
+  method WithdrawMethod
+  accountNumber String @map("account_number")
+  status WithdrawStatus @default(PENDING)
+  reviewedById String? @map("reviewed_by_id")
+  reviewNote String? @map("review_note")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@map("withdraw_requests")
 }

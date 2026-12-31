@@ -30,6 +30,12 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   SMTP_FROM: z.string().optional(),
+  // Wallet economics — Phase 0 সিদ্ধান্ত: config, hardcode নয়। Launch-এর আগে review বাধ্যতামূলক।
+  COIN_VALUE_POISA: z.coerce.number().int().positive().default(100),
+  BROWSING_COINS_PER_MINUTE_X100: z.coerce.number().int().nonnegative().default(160),
+  BROWSING_DAILY_COIN_CAP: z.coerce.number().int().nonnegative().default(500),
+  ORDER_COIN_CAP_PERCENT: z.coerce.number().int().min(0).max(100).default(30),
+  MIN_WITHDRAW_POISA: z.coerce.number().int().positive().default(1000),
   LOG_LEVEL: z
     .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
     .default("info"),

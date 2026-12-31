@@ -1992,6 +1992,216 @@
           }
         }
       ]
+    },
+    {
+      "name": "Phase 6 — Wallet",
+      "item": [
+        {
+          "name": "My wallet + config",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/wallet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "wallet"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ledger history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/wallet/ledger",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "wallet",
+                "ledger"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Browsing reward claim",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/wallet/browsing-claim",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "wallet",
+                "browsing-claim"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Transfer coin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/wallet/transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "wallet",
+                "transfer"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"receiverUsername\": \"{{otherUsername}}\",\n  \"asset\": \"COIN\",\n  \"amount\": 10,\n  \"idempotencyKey\": \"{{$guid}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Withdraw request (200 BDT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/wallet/withdraw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "wallet",
+                "withdraw"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amountPoisa\": 20000,\n  \"method\": \"BKASH\",\n  \"accountNumber\": \"01700000000\"\n}"
+            }
+          }
+        },
+        {
+          "name": "My withdraws",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/wallet/withdraws",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "wallet",
+                "withdraws"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin: withdraw list",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/admin/wallet/withdraws",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "admin",
+                "wallet",
+                "withdraws"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin: adjust wallet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/admin/wallet/adjust",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "admin",
+                "wallet",
+                "adjust"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{myUserId}}\",\n  \"asset\": \"COIN\",\n  \"amount\": 100,\n  \"reason\": \"test adjust\"\n}"
+            }
+          }
+        }
+      ]
     }
   ]
 }
