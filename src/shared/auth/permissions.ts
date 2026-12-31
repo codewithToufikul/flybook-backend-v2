@@ -10,6 +10,7 @@ export const ADMIN_PERMISSIONS = [
   "reports.review",
   "users.moderate",
   "wallet.manage",
+  "marketplace.manage",
 ] as const;
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 
@@ -34,4 +35,8 @@ export function requirePermission(permission: AdminPermission) {
       next(error);
     }
   };
+}
+
+export function isAdminRole(role: string): boolean {
+  return role === "ADMIN" || role === "SUPER_ADMIN";
 }

@@ -36,6 +36,8 @@ const envSchema = z.object({
   BROWSING_DAILY_COIN_CAP: z.coerce.number().int().nonnegative().default(500),
   ORDER_COIN_CAP_PERCENT: z.coerce.number().int().min(0).max(100).default(30),
   MIN_WITHDRAW_POISA: z.coerce.number().int().positive().default(1000),
+  DELIVERY_CHARGE_POISA: z.coerce.number().int().nonnegative().default(8000),
+  SELLER_COMMISSION_PERCENT: z.coerce.number().int().min(0).max(100).default(0),
   LOG_LEVEL: z
     .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
     .default("info"),

@@ -10,3 +10,10 @@
 6. **Hospital/vault:** এখনকার access model-ই থাকবে (patient consent-এর নতুন নিয়ম এখন না)। Phase 12-তে আবার review হবে। Demo account ও seed doctor data-র বিষয়টাও Phase 12-র আগে যাচাই হবে।
 7. **Freelance payment:** Escrow হবে — client-এর টাকা wallet-এ hold থাকবে, কাজ শেষে approve হলে freelancer-কে release; dispute/refund-এর নিয়ম Phase 11-র আগে বিস্তারিত ঠিক হবে। Wallet ledger-এ escrow hold/release আলাদা entry type থাকবে।
 8. **Local setup:** Toufikul-এর Mac-এ Docker আছে — PostgreSQL + Redis Docker Compose দিয়ে চলবে। Production Mongo data-র read-only access/dump Phase 13-তে ঠিক হবে; credential chat-এ নয়।
+
+## Phase 7-এর আগে সিদ্ধান্ত (31 Dec 2026)
+- Delivery charge: সারা দেশে একটাই 80 টাকা (config DELIVERY_CHARGE_POISA=8000)।
+- Seller commission: নেই (0%, config-এ রাখা)।
+- Cash wallet source: seller-এর বিক্রির টাকা wallet-এ জমবে + EPS top-up (Phase 8)।
+- Shop `paymentPercentage`: বাদ (মনে নেই, দরকার নেই)।
+- Coin discount: order-এ সর্বোচ্চ 30%, 100-এর multiple (আগের নিয়ম)।

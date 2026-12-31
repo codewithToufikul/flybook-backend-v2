@@ -89,6 +89,14 @@ model User {
   callsReceived CallSession[]  @relation("CallCallee")
   wallet        Wallet?
   withdrawRequests WithdrawRequest[]
+  sellerProfile SellerProfile?
+  products      Product[]
+  cartItems     CartItem[]
+  addresses     Address[]
+  orders        Order[]
+  productReviews ProductReview[]
+  banners       Banner[]
+  shops         Shop[]
 
   @@index([status, createdAt])
   @@map("users")
@@ -690,4 +698,250 @@ model WithdrawRequest {
   @@index([status, createdAt])
   @@index([userId, createdAt])
   @@map("withdraw_requests")
+}
+
+enum SellerStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+}
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  READY_TO_SHIP
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+enum PaymentStatus {
+  PENDING
+  PAID
+  ADVANCE_PAID
+  REFUNDED
+}
+enum PaymentMethod {
+  COD
+  CASH_WALLET
+  EPS
+}
+enum BannerStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Category {
+  id String @id @default(cuid())
+  legacyMongoId String? @unique @map("legacy_mongo_id")
+  name String @unique
+  imageUrl String? @map("image_url")
+  sortOrder Int @default(0) @map("sort_order")
+  isHome Boolean @default(false) @map("is_home")
+  createdAt DateTime @default(now()) @map("created_at")
+  products Product[]
+  @@map("categories")
+}
+model SellerProfile {
+  id String @id @default(cuid())
+  legacyMongoId String? @unique @map("legacy_mongo_id")
+  userId String @unique @map("user_id")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName String @map("business_name")
+  businessType String? @map("business_type")
+  businessAddress String? @map("business_address")
+  mobilePaymentProvider String? @map("mobile_payment_provider")
+  mobilePaymentNumber String? @map("mobile_payment_number")
+  bankName String? @map("bank_name")
+  bankAccountNumber String? @map("bank_account_number")
+  status SellerStatus @default(PENDING)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@index([status])
+  @@map("seller_profiles")
+}
+model Product {
+  id String @id @default(cuid())
+  legacyMongoId String? @unique @map("legacy_mongo_id")
+  sellerId String @map("seller_id")
+  seller User @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  categoryId String? @map("category_id")
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  title String
+  description String?
+  pricePoisa Int @map("price_poisa")
+  discountPricePoisa Int? @map("discount_price_poisa")
+  stock Int @default(0)
+  images Json?
+  sizes Json?
+  colors Json?
+  coinUsagePercent Int? @map("coin_usage_percent")
+  isFeatured Boolean @default(false) @map("is_featured")
+  status ProductStatus @default(ACTIVE)
+  ratingAvg Float @default(0) @map("rating_avg")
+  ratingCount Int @default(0) @map("rating_count")
+  soldCount Int @default(0) @map("sold_count")
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  cartItems CartItem[]
+  orderItems OrderItem[]
+  reviews ProductReview[]
+  @@index([status, createdAt])
+  @@index([sellerId])
+  @@index([categoryId])
+  @@map("products")
+}
+model CartItem {
+  id String @id @default(cuid())
+  userId String @map("user_id")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String @map("product_id")
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity Int @default(1)
+  selectedSize String? @map("selected_size")
+  selectedColor String? @map("selected_color")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@unique([userId, productId, selectedSize, selectedColor])
+  @@index([userId])
+  @@map("cart_items")
+}
+model Address {
+  id String @id @default(cuid())
+  legacyMongoId String? @unique @map("legacy_mongo_id")
+  userId String @map("user_id")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label String?
+  fullName String @map("full_name")
+  phone String
+  district String
+  fullAddress String @map("full_address")
+  isDefault Boolean @default(false) @map("is_default")
+  createdAt DateTime @default(now()) @map("created_at")
+  orders Order[]
+  @@index([userId])
+  @@map("addresses")
+}
+model Order {
+  id String @id @default(cuid())
+  legacyMongoId String? @unique @map("legacy_mongo_id")
+  buyerId String @map("buyer_id")
+  buyer User @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  addressId String? @map("address_id")
+  address Address? @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  shippingName String @map("shipping_name")
+  shippingPhone String @map("shipping_phone")
+  shippingDistrict String @map("shipping_district")
+  shippingAddress String @map("shipping_address")
+  subtotalPoisa Int @map("subtotal_poisa")
+  deliveryChargePoisa Int @map("delivery_charge_poisa")
+  coinsUsed Int @default(0) @map("coins_used")
+  coinValuePoisa Int @default(0) @map("coin_value_poisa")
+  cashWalletPoisa Int @default(0) @map("cash_wallet_poisa")
+  totalPoisa Int @map("total_poisa")
+  duePoisa Int @map("due_poisa")
+  paymentMethod PaymentMethod @default(COD) @map("payment_method")
+  paymentStatus PaymentStatus @default(PENDING) @map("payment_status")
+  status OrderStatus @default(PENDING)
+  refundedAt DateTime? @map("refunded_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  items OrderItem[]
+  @@index([buyerId, createdAt])
+  @@index([status, createdAt])
+  @@map("orders")
+}
+model OrderItem {
+  id String @id @default(cuid())
+  orderId String @map("order_id")
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String? @map("product_id")
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  sellerId String @map("seller_id")
+  title String
+  pricePoisa Int @map("price_poisa")
+  quantity Int
+  selectedSize String? @map("selected_size")
+  selectedColor String? @map("selected_color")
+  status OrderStatus @default(PENDING)
+  earningCreditedAt DateTime? @map("earning_credited_at")
+  @@index([orderId])
+  @@index([sellerId, status])
+  @@map("order_items")
+}
+model ProductReview {
+  id String @id @default(cuid())
+  productId String @map("product_id")
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId String @map("user_id")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating Int
+  comment String?
+  createdAt DateTime @default(now()) @map("created_at")
+  @@unique([productId, userId])
+  @@map("product_reviews")
+}
+model Banner {
+  id String @id @default(cuid())
+  legacyMongoId String? @unique @map("legacy_mongo_id")
+  userId String? @map("user_id")
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title String?
+  imageUrl String @map("image_url")
+  linkUrl String? @map("link_url")
+  placement String @default("HOME")
+  status BannerStatus @default(PENDING)
+  sortOrder Int @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@index([placement, status, sortOrder])
+  @@map("banners")
+}
+model Shop {
+  id String @id @default(cuid())
+  legacyMongoId String? @unique @map("legacy_mongo_id")
+  ownerId String @map("owner_id")
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name String
+  description String?
+  logoUrl String? @map("logo_url")
+  coverUrl String? @map("cover_url")
+  district String?
+  address String?
+  phone String?
+  isVerified Boolean @default(false) @map("is_verified")
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  products ShopProduct[]
+  posts ShopPost[]
+  @@index([district])
+  @@map("shops")
+}
+model ShopProduct {
+  id String @id @default(cuid())
+  legacyMongoId String? @unique @map("legacy_mongo_id")
+  shopId String @map("shop_id")
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  title String
+  description String?
+  pricePoisa Int? @map("price_poisa")
+  imageUrl String? @map("image_url")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@index([shopId])
+  @@map("shop_products")
+}
+model ShopPost {
+  id String @id @default(cuid())
+  legacyMongoId String? @unique @map("legacy_mongo_id")
+  shopId String @map("shop_id")
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  title String?
+  content String
+  imageUrl String? @map("image_url")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@index([shopId, createdAt])
+  @@map("shop_posts")
 }
