@@ -3,7 +3,7 @@
 FlyBook-এর নতুন backend — Node.js + Express 5 + TypeScript (strict) + PostgreSQL + Prisma 7 + Redis + BullMQ + Socket.IO + Zod।
 Chat + audio/video call এই backend-এর ভেতরেই থাকবে; FlyConnect আলাদা server থাকবে না।
 
-**Status: Phase 1 (Foundation) ✅ পাস (31 Dec 2026, Mac-এ যাচাই)। পরের ধাপ Phase 2 — Identity।**
+**Status: Phase 1–14 সব বানানো শেষ (31 Dec 2026)। Launch-এর আগে বাকি কাজ: docs/phase-14-completion.md।**
 
 ## তোমার Mac-এ চালানো (প্রথমবার)
 

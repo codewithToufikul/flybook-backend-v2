@@ -16,6 +16,7 @@ export const QUEUE_NAMES = {
   email: "email",
   sms: "sms",
   media: "media",
+  scheduled: "scheduled",
 } as const;
 
 export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];

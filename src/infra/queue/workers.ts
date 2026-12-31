@@ -2,7 +2,8 @@ import { Worker } from "bullmq";
 import nodemailer from "nodemailer";
 import { env } from "../../config/env";
 import { logger } from "../../config/logger";
-import { QUEUE_NAMES, queueConnection } from "./queues";
+import { QUEUE_NAMES, getQueue, queueConnection } from "./queues";
+import { SCHEDULED_JOBS, runScheduledJob } from "./scheduled";
 
 /**
  * Push (OneSignal) ও email worker।
@@ -80,11 +81,19 @@ export function startWorkers(): void {
   workers.push(
     new Worker<PushJob>(QUEUE_NAMES.notifications, async (job) => sendPush(job.data), { connection: queueConnection }),
     new Worker<EmailJob>(QUEUE_NAMES.email, async (job) => sendEmail(job.data), { connection: queueConnection }),
+    new Worker(QUEUE_NAMES.scheduled, async (job) => runScheduledJob(job.name), { connection: queueConnection }),
   );
+  // Repeatable job গুলো Redis-এ নিবন্ধন — restart হলেও schedule থাকে
+  const scheduledQueue = getQueue(QUEUE_NAMES.scheduled);
+  for (const job of SCHEDULED_JOBS) {
+    void scheduledQueue
+      .upsertJobScheduler(`repeat-${job.name}`, { pattern: job.pattern }, { name: job.name })
+      .catch((error: unknown) => logger.warn({ job: job.name, err: error }, "Scheduled job register failed"));
+  }
   for (const worker of workers) {
     worker.on("failed", (job, error) => logger.warn({ jobId: job?.id, err: error }, "Queue job failed"));
   }
-  logger.info("Push/email workers started");
+  logger.info("Push/email/scheduled workers started");
 }
 export async function closeWorkers(): Promise<void> {
   await Promise.all(workers.map((w) => w.close()));
