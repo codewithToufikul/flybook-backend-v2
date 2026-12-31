@@ -48,7 +48,16 @@ model User {
   phone           String?    @unique
   passwordHash    String     @map("password_hash")
   avatarUrl       String?    @map("avatar_url")
+  coverUrl        String?    @map("cover_url")
   bio             String?
+  work            String?
+  studies         String?
+  currentCity     String?    @map("current_city")
+  hometown        String?
+  dateOfBirth     String?    @map("date_of_birth")
+  latitude        Float?
+  longitude       Float?
+  isVerified      Boolean    @default(false) @map("is_verified")
   role            UserRole   @default(USER)
   status          UserStatus @default(ACTIVE)
   emailVerifiedAt DateTime?  @map("email_verified_at")

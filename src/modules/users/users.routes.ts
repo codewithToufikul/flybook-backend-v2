@@ -13,6 +13,14 @@ const updateProfileSchema = z.object({
   bio: z.string().trim().max(500).nullable().optional(),
   avatarUrl: z.string().url().nullable().optional(),
   username: z.string().trim().toLowerCase().regex(/^[a-z0-9_]{3,30}$/).optional(),
+  coverUrl: z.string().url().nullable().optional(),
+  work: z.string().trim().max(200).nullable().optional(),
+  studies: z.string().trim().max(200).nullable().optional(),
+  currentCity: z.string().trim().max(100).nullable().optional(),
+  hometown: z.string().trim().max(100).nullable().optional(),
+  dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+  latitude: z.number().min(-90).max(90).nullable().optional(),
+  longitude: z.number().min(-180).max(180).nullable().optional(),
 });
 
 export function createUsersRouter(): Router {
@@ -40,7 +48,13 @@ export function createUsersRouter(): Router {
           name: user.name,
           username: user.username,
           avatarUrl: user.avatarUrl,
+          coverUrl: user.coverUrl,
           bio: user.bio,
+          work: user.work,
+          studies: user.studies,
+          currentCity: user.currentCity,
+          hometown: user.hometown,
+          isVerified: user.isVerified,
           createdAt: user.createdAt,
         },
       });

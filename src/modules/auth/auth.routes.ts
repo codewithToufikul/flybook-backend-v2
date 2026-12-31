@@ -1,4 +1,5 @@
 import { Router, type Request } from "express";
+import { z } from "zod";
 import { validate } from "../../shared/middleware/validate";
 import { authRateLimit, otpRateLimit } from "../../shared/middleware/auth-rate-limit";
 import { requireAuth, getAuthUser } from "../../shared/auth/auth-middleware";
@@ -25,6 +26,19 @@ function sessionMeta(req: Request) {
 
 export function createAuthRouter(): Router {
   const router = Router();
+
+  router.get("/check-username", validate({ query: z.object({ username: z.string().trim().toLowerCase().regex(/^[a-z0-9_]{3,30}$/) }) }), async (req, res, next) => {
+    try { sendSuccess(res, await authService.checkUsername(String(req.query.username))); } catch (error) { next(error); }
+  });
+  router.post("/change-password", requireAuth, validate({ body: z.object({
+    currentPassword: z.string().min(1).max(72),
+    newPassword: z.string().min(8).max(72),
+  }) }), async (req, res, next) => {
+    try { sendSuccess(res, await authService.changePassword(getAuthUser(req).id, req.body.currentPassword, req.body.newPassword)); } catch (error) { next(error); }
+  });
+  router.post("/deactivate", requireAuth, validate({ body: z.object({ password: z.string().min(1).max(72) }) }), async (req, res, next) => {
+    try { sendSuccess(res, await authService.deactivateAccount(getAuthUser(req).id, req.body.password)); } catch (error) { next(error); }
+  });
 
   router.post("/register", authRateLimit, validate({ body: registerSchema }), async (req, res, next) => {
     try {

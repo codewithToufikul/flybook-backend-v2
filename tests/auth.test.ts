@@ -150,7 +150,7 @@ describe("auth flow", () => {
     const otp = store.sentOtps.at(-1)?.code as string;
     await auth.verifyEmail("a@b.com", otp);
     await expect(auth.login({ email: "a@b.com", password: "wrongpass" }, meta))
-      .rejects.toThrow(/Invalid email or password/);
+      .rejects.toThrow(/Invalid email/);
   });
 
   it("duplicate email register হয় না", async () => {

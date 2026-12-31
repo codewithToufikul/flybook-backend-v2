@@ -5,6 +5,7 @@ import type { AuthUser } from "../../shared/auth/auth-middleware";
 import { canViewPost, isAdminRole } from "./social.logic";
 import type { z } from "zod";
 import type { createPostSchema, updatePostSchema } from "./social.schemas";
+import { notify } from "../notification/notification.service";
 
 type CreatePostInput = z.infer<typeof createPostSchema>;
 type UpdatePostInput = z.infer<typeof updatePostSchema>;
@@ -73,6 +74,10 @@ export async function sendFriendRequest(me: AuthUser, userId: string) {
   const friendship = await prisma.friendship.create({
     data: { requesterId: me.id, addresseeId: userId },
   });
+  await notify({
+    userId, actorId: me.id, type: "FRIEND_REQUEST",
+    title: "Friend request", body: "তোমাকে friend request পাঠিয়েছে",
+  }).catch(() => undefined);
   return { friendship: { id: friendship.id, status: friendship.status } };
 }
 
@@ -108,6 +113,10 @@ export async function respondFriendRequest(me: AuthUser, requestId: string, acce
       where: { id: requestId },
       data: { status: "ACCEPTED" },
     });
+    await notify({
+      userId: row.requesterId, actorId: me.id, type: "FRIEND_ACCEPTED",
+      title: "Friend request accepted", body: "তোমার friend request accept করেছে",
+    }).catch(() => undefined);
     return { friendship: { id: updated.id, status: updated.status } };
   }
   await prisma.friendship.delete({ where: { id: requestId } });
@@ -341,7 +350,7 @@ export async function deletePost(me: AuthUser, postId: string) {
 }
 
 export async function reactToPost(me: AuthUser, postId: string, type: string) {
-  await loadVisiblePost(me, postId);
+  const post = await loadVisiblePost(me, postId);
   const existing = await prisma.postReaction.findUnique({
     where: { postId_userId: { postId, userId: me.id } },
   });
@@ -354,15 +363,23 @@ export async function reactToPost(me: AuthUser, postId: string, type: string) {
     create: { postId, userId: me.id, type: type as never },
     update: { type: type as never },
   });
+  await notify({
+    userId: post.authorId, actorId: me.id, type: "POST_REACTION",
+    title: "Post reaction", body: "তোমার post-এ reaction দিয়েছে", data: { postId },
+  }).catch(() => undefined);
   return { myReaction: reaction.type };
 }
 
 export async function addComment(me: AuthUser, postId: string, content: string) {
-  await loadVisiblePost(me, postId);
+  const post = await loadVisiblePost(me, postId);
   const comment = await prisma.postComment.create({
     data: { postId, authorId: me.id, content },
     include: { author: { select: publicAuthorSelect } },
   });
+  await notify({
+    userId: post.authorId, actorId: me.id, type: "POST_COMMENT",
+    title: "New comment", body: "তোমার post-এ comment করেছে", data: { postId },
+  }).catch(() => undefined);
   return { comment };
 }
 
@@ -434,4 +451,95 @@ export async function myReferrals(me: AuthUser) {
     orderBy: { createdAt: "desc" },
   });
   return { referrals: users.map(publicUserSummary), total: users.length };
+}
+
+export async function listUserPosts(me: AuthUser, userId: string) {
+  const friends = await friendIds(me.id);
+  const posts = await prisma.post.findMany({
+    where: {
+      authorId: userId,
+      deletedAt: null,
+      ...(userId === me.id
+        ? {}
+        : { OR: [{ privacy: "PUBLIC" as const }, ...(friends.has(userId) ? [{ privacy: "FRIENDS" as const }] : [])] }),
+    },
+    include: { author: { select: publicAuthorSelect } },
+    orderBy: { createdAt: "desc" },
+    take: 50,
+  });
+  return { posts: await serializePosts(posts, me.id) };
+}
+
+export async function listUserFriends(userId: string) {
+  const ids = await friendIds(userId);
+  const users = await prisma.user.findMany({
+    where: { id: { in: [...ids] }, status: "ACTIVE" },
+    orderBy: { name: "asc" },
+  });
+  return { friends: users.map(publicUserSummary) };
+}
+
+export async function listReactions(me: AuthUser, postId: string) {
+  await loadVisiblePost(me, postId);
+  const reactions = await prisma.postReaction.findMany({
+    where: { postId },
+    include: { user: { select: publicAuthorSelect } },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+  return { reactions: reactions.map((r) => ({ type: r.type, user: r.user })) };
+}
+
+export async function globalSearch(me: AuthUser, query: string) {
+  const blocked = await blockedIds(me.id);
+  const [users, posts, books, pdfBooks] = await Promise.all([
+    prisma.user.findMany({
+      where: {
+        status: "ACTIVE",
+        id: { notIn: [...blocked, me.id] },
+        OR: [
+          { name: { contains: query, mode: "insensitive" } },
+          { username: { contains: query, mode: "insensitive" } },
+        ],
+      },
+      take: 20,
+    }),
+    prisma.post.findMany({
+      where: { privacy: "PUBLIC", deletedAt: null, content: { contains: query, mode: "insensitive" } },
+      include: { author: { select: publicAuthorSelect } },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+    }),
+    prisma.book.findMany({
+      where: { deletedAt: null, title: { contains: query, mode: "insensitive" } },
+      take: 20,
+    }),
+    prisma.pdfBook.findMany({
+      where: { title: { contains: query, mode: "insensitive" } },
+      take: 20,
+    }),
+  ]);
+  return { users: users.map(publicUserSummary), posts: await serializePosts(posts, me.id), books, pdfBooks };
+}
+
+export async function nearbyUsers(me: AuthUser, latitude: number, longitude: number, maxMeters = 5000) {
+  const blocked = await blockedIds(me.id);
+  const users = await prisma.user.findMany({
+    where: { status: "ACTIVE", latitude: { not: null }, longitude: { not: null }, id: { notIn: [...blocked, me.id] } },
+    take: 500,
+  });
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const distance = (lat: number, lng: number) => {
+    const dLat = toRad(lat - latitude);
+    const dLng = toRad(lng - longitude);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(latitude)) * Math.cos(toRad(lat)) * Math.sin(dLng / 2) ** 2;
+    return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  };
+  return {
+    users: users
+      .map((user) => ({ ...publicUserSummary(user), distanceMeters: Math.round(distance(user.latitude as number, user.longitude as number)) }))
+      .filter((user) => user.distanceMeters <= maxMeters)
+      .sort((a, b) => a.distanceMeters - b.distanceMeters)
+      .slice(0, 50),
+  };
 }

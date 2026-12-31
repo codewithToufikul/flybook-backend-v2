@@ -174,13 +174,15 @@ export async function resendOtp(email: string) {
 }
 
 export async function login(input: LoginInput, meta: SessionMeta) {
-  const user = await prisma.user.findUnique({ where: { email: input.email } });
+  const user = input.email
+    ? await prisma.user.findUnique({ where: { email: input.email } })
+    : await prisma.user.findUnique({ where: { phone: input.phone as string } });
   const passwordOk = await bcrypt.compare(
     input.password,
     user?.passwordHash ?? DUMMY_HASH,
   );
   if (!user || !passwordOk) {
-    throw AppError.unauthorized("Invalid email or password");
+    throw AppError.unauthorized("Invalid email/phone or password");
   }
   if (user.status !== "ACTIVE") {
     throw AppError.forbidden("Account is not active");
@@ -265,4 +267,33 @@ export async function resetPassword(email: string, code: string, newPassword: st
     data: { actorId: user.id, action: "auth.password_reset", entityType: "user", entityId: user.id },
   });
   return { message: "Password reset. Login with the new password." };
+}
+
+export async function changePassword(userId: string, currentPassword: string, newPassword: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw AppError.notFound("User not found");
+  const ok = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!ok) throw AppError.unauthorized("বর্তমান password ভুল");
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: userId }, data: { passwordHash: await bcrypt.hash(newPassword, BCRYPT_ROUNDS) } }),
+    prisma.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } }),
+  ]);
+  return { message: "Password বদল হয়েছে, আবার login করো" };
+}
+
+export async function checkUsername(username: string) {
+  const existing = await prisma.user.findUnique({ where: { username }, select: { id: true } });
+  return { username, available: !existing };
+}
+
+export async function deactivateAccount(userId: string, password: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw AppError.notFound("User not found");
+  const ok = await bcrypt.compare(password, user.passwordHash);
+  if (!ok) throw AppError.unauthorized("Password ভুল");
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: userId }, data: { status: "DELETED" } }),
+    prisma.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } }),
+  ]);
+  return { message: "Account deactivate হয়েছে" };
 }

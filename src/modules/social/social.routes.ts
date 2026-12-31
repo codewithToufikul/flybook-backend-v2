@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { z } from "zod";
 import { validate } from "../../shared/middleware/validate";
 import { requireAuth, getAuthUser } from "../../shared/auth/auth-middleware";
 import { sendSuccess } from "../../shared/utils/response";
@@ -117,6 +118,32 @@ export function createSocialRouter(): Router {
   router.get("/referrals/me", async (req, res, next) => {
     try { sendSuccess(res, await social.myReferrals(getAuthUser(req))); }
     catch (error) { next(error); }
+  });
+
+  router.get("/users/:id/posts", async (req, res, next) => {
+    try { sendSuccess(res, await social.listUserPosts(getAuthUser(req), getRequiredParam(req, "id"))); }
+    catch (error) { next(error); }
+  });
+  router.get("/users/:id/friends", async (req, res, next) => {
+    try { sendSuccess(res, await social.listUserFriends(getRequiredParam(req, "id"))); }
+    catch (error) { next(error); }
+  });
+  router.get("/posts/:id/reactions", async (req, res, next) => {
+    try { sendSuccess(res, await social.listReactions(getAuthUser(req), getRequiredParam(req, "id"))); }
+    catch (error) { next(error); }
+  });
+  router.get("/search", validate({ query: z.object({ q: z.string().min(1).max(100) }) }), async (req, res, next) => {
+    try { sendSuccess(res, await social.globalSearch(getAuthUser(req), String(req.query.q))); }
+    catch (error) { next(error); }
+  });
+  router.get("/users/nearby", validate({ query: z.object({
+    latitude: z.coerce.number().min(-90).max(90),
+    longitude: z.coerce.number().min(-180).max(180),
+    maxMeters: z.coerce.number().int().min(100).max(50000).default(5000),
+  }) }), async (req, res, next) => {
+    try {
+      sendSuccess(res, await social.nearbyUsers(getAuthUser(req), Number(req.query.latitude), Number(req.query.longitude), Number(req.query.maxMeters ?? 5000)));
+    } catch (error) { next(error); }
   });
 
   return router;
