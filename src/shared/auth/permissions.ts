@@ -11,6 +11,7 @@ export const ADMIN_PERMISSIONS = [
   "users.moderate",
   "wallet.manage",
   "marketplace.manage",
+  "jobs.manage",
 ] as const;
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 

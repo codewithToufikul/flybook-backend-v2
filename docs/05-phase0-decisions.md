@@ -17,3 +17,6 @@
 - Cash wallet source: seller-এর বিক্রির টাকা wallet-এ জমবে + EPS top-up (Phase 8)।
 - Shop `paymentPercentage`: বাদ (মনে নেই, দরকার নেই)।
 - Coin discount: order-এ সর্বোচ্চ 30%, 100-এর multiple (আগের নিয়ম)।
+
+## Phase 11 escrow সিদ্ধান্ত (31 Dec 2026)
+Freelance escrow: proposal accept-এ client-এর cash wallet থেকে agreed price hold; freelancer submit-এর পর client approve করলে release; **7 দিনে client সাড়া না দিলে auto-release**; dispute হলে admin সিদ্ধান্ত (release বা refund)।

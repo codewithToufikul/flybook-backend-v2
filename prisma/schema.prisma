@@ -103,6 +103,11 @@ model User {
   courses           Course[]
   enrollments       Enrollment[]
   notes             Note[]
+  employerProfile   EmployerProfile?
+  jobs              Job[]
+  jobApplications   JobApplication[]
+  projects          Project[]
+  proposals         Proposal[]
 
   @@index([status, createdAt])
   @@map("users")
@@ -1227,4 +1232,135 @@ model Thesis {
   createdAt     DateTime @default(now()) @map("created_at")
 
   @@map("thesis")
+}
+
+enum EmployerStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum JobStatus {
+  OPEN
+  CLOSED
+}
+
+enum ApplicationStatus {
+  APPLIED
+  SHORTLISTED
+  REJECTED
+  HIRED
+}
+
+enum ProjectStatus {
+  OPEN
+  IN_PROGRESS
+  SUBMITTED
+  DISPUTED
+  COMPLETED
+  CANCELLED
+}
+
+enum ProposalStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model EmployerProfile {
+  id            String         @id @default(cuid())
+  userId        String         @unique @map("user_id")
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName   String         @map("company_name")
+  companyWebsite String?       @map("company_website")
+  companyLocation String?      @map("company_location")
+  description   String?
+  status        EmployerStatus @default(PENDING)
+  rejectReason  String?        @map("reject_reason")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  @@map("employer_profiles")
+}
+
+model Job {
+  id              String        @id @default(cuid())
+  legacyMongoId   String?       @unique @map("legacy_mongo_id")
+  employerId      String        @map("employer_id")
+  employer        User          @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  title           String
+  description     String
+  category        String?
+  jobType         String?       @map("job_type")
+  location        String?
+  salaryMinPoisa  Int?          @map("salary_min_poisa")
+  salaryMaxPoisa  Int?          @map("salary_max_poisa")
+  experienceLevel String?       @map("experience_level")
+  skills          String[]      @default([])
+  deadline        DateTime?
+  status          JobStatus     @default(OPEN)
+  views           Int           @default(0)
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  applications    JobApplication[]
+
+  @@index([status, createdAt])
+  @@map("jobs")
+}
+
+model JobApplication {
+  id          String            @id @default(cuid())
+  jobId       String            @map("job_id")
+  job         Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  applicantId String            @map("applicant_id")
+  applicant   User              @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+  cvUrl       String?           @map("cv_url")
+  coverLetter String?           @map("cover_letter")
+  status      ApplicationStatus @default(APPLIED)
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+
+  @@unique([jobId, applicantId])
+  @@map("job_applications")
+}
+
+model Project {
+  id              String        @id @default(cuid())
+  legacyMongoId   String?       @unique @map("legacy_mongo_id")
+  clientId        String        @map("client_id")
+  client          User          @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  title           String
+  description     String
+  category        String?
+  skills          String[]      @default([])
+  budgetPoisa     Int           @map("budget_poisa")
+  deadline        DateTime?
+  status          ProjectStatus @default(OPEN)
+  freelancerId    String?       @map("freelancer_id")
+  agreedPricePoisa Int?         @map("agreed_price_poisa")
+  submittedAt     DateTime?     @map("submitted_at")
+  completedAt     DateTime?     @map("completed_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  proposals       Proposal[]
+
+  @@index([status, createdAt])
+  @@map("projects")
+}
+
+model Proposal {
+  id              String         @id @default(cuid())
+  projectId       String         @map("project_id")
+  project         Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  freelancerId    String         @map("freelancer_id")
+  freelancer      User           @relation(fields: [freelancerId], references: [id], onDelete: Cascade)
+  coverLetter     String         @map("cover_letter")
+  proposedPricePoisa Int         @map("proposed_price_poisa")
+  deliveryDays    Int            @map("delivery_days")
+  status          ProposalStatus @default(PENDING)
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  @@unique([projectId, freelancerId])
+  @@map("proposals")
 }
