@@ -48,3 +48,6 @@ docs/           analysis, master report, Phase 0 সিদ্ধান্ত, fe
 - `docs/05-phase0-decisions.md` — Phase 0-এর ৮ সিদ্ধান্ত
 - `docs/phase-1-completion.md` — Phase 1-এ যা হলো, test ফল, সীমাবদ্ধতা
 - `docs/api-inventory.md`, `docs/audit/*`, `docs/04-calling-feasibility.md`
+
+
+Phase 4 — Community/Channel/News/Admin সম্পন্ন (docs/phase-4-completion.md)।
