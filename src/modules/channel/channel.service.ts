@@ -1,4 +1,5 @@
 import { stripUndefined } from "../../shared/utils/strip-undefined";
+import { emitToChannel } from "../../infra/socket/socket";
 import { prisma } from "../../infra/db/prisma";
 import { AppError } from "../../shared/errors/AppError";
 import type { AuthUser } from "../../shared/auth/auth-middleware";
@@ -125,7 +126,20 @@ export async function postChannelMessage(me: AuthUser, id: string, input: z.infe
     data: { channelId: id, senderId: me.id, ...(input.text ? { text: input.text } : {}), ...(input.mediaUrl ? { mediaUrl: input.mediaUrl } : {}) },
     include: { sender: { select: { id: true, name: true, username: true, avatarUrl: true } } },
   });
+  emitToChannel(id, "channel:new_message", { channelId: id, message });
   return { message };
+}
+
+export async function listChannelMembers(me: AuthUser, id: string) {
+  const channel = await getChannelOr404(id);
+  if (channel.status !== "APPROVED" && channel.creatorId !== me.id && !isPlatformAdmin(me)) throw AppError.notFound("Channel not found");
+  const members = await prisma.channelMember.findMany({
+    where: { channelId: id },
+    include: { user: { select: { id: true, name: true, username: true, avatarUrl: true } } },
+    orderBy: { createdAt: "asc" },
+    take: 200,
+  });
+  return { members: members.map((m) => m.user), memberCount: members.length };
 }
 
 export async function updateChannelMessage(me: AuthUser, channelId: string, messageId: string, text: string) {

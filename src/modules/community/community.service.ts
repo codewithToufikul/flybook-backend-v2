@@ -4,6 +4,7 @@ import { prisma } from "../../infra/db/prisma";
 import { AppError } from "../../shared/errors/AppError";
 import type { AuthUser } from "../../shared/auth/auth-middleware";
 import { stripUndefined } from "../../shared/utils/strip-undefined";
+import { notify } from "../notification/notification.service";
 import { canModerateCommunity, canPostInCommunity, canViewCommunity, canViewCommunityPost } from "./community.logic";
 import type { z } from "zod";
 import type { createCommunityPostSchema, createCommunitySchema, updateCommunityPostSchema, updateCommunitySchema } from "./community.schemas";
@@ -227,7 +228,64 @@ export async function toggleCommunityPostLike(me: AuthUser, postId: string) {
     await prisma.communityPostLike.delete({ where: { id: existing.id } });
   } else {
     await prisma.communityPostLike.create({ data: { postId, userId: me.id } });
+    await notify({
+      userId: post.authorId, actorId: me.id, type: "COMMUNITY_POST_LIKE",
+      title: "Community post like", body: "তোমার community post-এ like দিয়েছে", data: { postId },
+    }).catch(() => undefined);
   }
   const likeCount = await prisma.communityPostLike.count({ where: { postId } });
   return { liked: !existing, likeCount };
+}
+
+export async function deleteCommunity(me: AuthUser, id: string) {
+  const community = await getCommunityOr404(id);
+  const role = await myRole(id, me.id);
+  if (role !== "MAIN_ADMIN" && !isPlatformAdmin(me)) throw AppError.forbidden("Only main admin can delete the community");
+  await prisma.community.update({ where: { id: community.id }, data: { deletedAt: new Date() } });
+  return { deleted: true };
+}
+
+export async function inviteToCommunity(me: AuthUser, id: string, userId: string) {
+  await getCommunityOr404(id);
+  const role = await myRole(id, me.id);
+  if (!canModerateCommunity(role) && !isPlatformAdmin(me)) throw AppError.forbidden("Only community team can invite");
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, status: true } });
+  if (!user || user.status !== "ACTIVE") throw AppError.notFound("User not found");
+  const member = await prisma.communityMember.upsert({
+    where: { communityId_userId: { communityId: id, userId } },
+    create: { communityId: id, userId, role: "MEMBER" },
+    update: {},
+  });
+  await notify({
+    userId, actorId: me.id, type: "SYSTEM",
+    title: "Community invitation", body: "তোমাকে একটি community-তে যোগ করা হয়েছে", data: { communityId: id },
+  }).catch(() => undefined);
+  return { member: { id: member.id, role: member.role } };
+}
+
+export async function listMyCommunities(me: AuthUser) {
+  const memberships = await prisma.communityMember.findMany({
+    where: { userId: me.id, community: { deletedAt: null } },
+    include: { community: true },
+    orderBy: { createdAt: "desc" },
+  });
+  return {
+    communities: await Promise.all(memberships.map(async (m) => ({
+      ...(await serialize(m.community, me)),
+    }))),
+  };
+}
+
+export async function listCommunityPostLikes(me: AuthUser, postId: string) {
+  const post = await getPostOr404(postId);
+  const community = await getCommunityOr404(post.communityId);
+  const role = await myRole(post.communityId, me.id);
+  if (!canViewCommunity(community.privacy, role, isPlatformAdmin(me))) throw AppError.notFound("Post not found");
+  const likes = await prisma.communityPostLike.findMany({
+    where: { postId },
+    include: { user: { select: { id: true, name: true, username: true, avatarUrl: true } } },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+  return { users: likes.map((l) => l.user) };
 }

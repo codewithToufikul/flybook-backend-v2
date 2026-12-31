@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { RtcRole, RtcTokenBuilder } from "agora-token";
 import { env } from "../../config/env";
+import { directKey } from "../chat/chat.logic";
 import { prisma } from "../../infra/db/prisma";
 import { AppError } from "../../shared/errors/AppError";
 import type { AuthUser } from "../../shared/auth/auth-middleware";
@@ -153,6 +154,22 @@ export async function endCall(me: AuthUser, id: string) {
   });
   const otherId = call.callerId === me.id ? call.calleeId : call.callerId;
   emitToUser(otherId, "call:ended", { callId: id, durationSeconds });
+  // Call history chat-এর ভেতরেও message হিসেবে থাকে
+  const conversation = await prisma.conversation.findUnique({
+    where: { directKey: directKey(call.callerId, call.calleeId) },
+    select: { id: true },
+  });
+  if (conversation) {
+    const label = updated.status === "MISSED"
+      ? "Missed call"
+      : `${call.type === "VIDEO" ? "Video" : "Audio"} call · ${durationSeconds}s`;
+    await prisma.message.create({
+      data: { conversationId: conversation.id, senderId: call.callerId, type: "CALL", text: label },
+    }).catch(() => undefined);
+    await prisma.conversation.update({
+      where: { id: conversation.id }, data: { lastMessageAt: new Date() },
+    }).catch(() => undefined);
+  }
   return { call: serialize(updated, me.id) };
 }
 

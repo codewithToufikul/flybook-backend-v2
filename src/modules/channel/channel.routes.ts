@@ -47,5 +47,8 @@ export function createChannelRouter(): Router {
   router.delete("/channels/:id/messages/:messageId", async (req, res, next) => {
     try { sendSuccess(res, await svc.deleteChannelMessage(getAuthUser(req), getRequiredParam(req, "id"), getRequiredParam(req, "messageId"))); } catch (e) { next(e); }
   });
+  router.get("/channels/:id/members", async (req, res, next) => {
+    try { sendSuccess(res, await svc.listChannelMembers(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
   return router;
 }

@@ -52,5 +52,17 @@ export function createCommunityRouter(): Router {
   router.post("/community-posts/:id/like", async (req, res, next) => {
     try { sendSuccess(res, await svc.toggleCommunityPostLike(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
   });
+  router.delete("/communities/:id", async (req, res, next) => {
+    try { sendSuccess(res, await svc.deleteCommunity(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.post("/communities/:id/invite", validate({ body: z.object({ userId: z.string().min(1) }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.inviteToCommunity(getAuthUser(req), getRequiredParam(req, "id"), req.body.userId), 201); } catch (e) { next(e); }
+  });
+  router.get("/my-communities", async (req, res, next) => {
+    try { sendSuccess(res, await svc.listMyCommunities(getAuthUser(req))); } catch (e) { next(e); }
+  });
+  router.get("/community-posts/:id/likes", async (req, res, next) => {
+    try { sendSuccess(res, await svc.listCommunityPostLikes(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
   return router;
 }

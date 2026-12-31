@@ -543,3 +543,15 @@ export async function nearbyUsers(me: AuthUser, latitude: number, longitude: num
       .slice(0, 50),
   };
 }
+
+export async function editComment(me: AuthUser, commentId: string, content: string) {
+  const comment = await prisma.postComment.findUnique({ where: { id: commentId } });
+  if (!comment || comment.deletedAt) throw AppError.notFound("Comment not found");
+  if (comment.authorId !== me.id) throw AppError.forbidden("Only the author can edit this comment");
+  const updated = await prisma.postComment.update({
+    where: { id: commentId },
+    data: { content },
+    include: { author: { select: publicAuthorSelect } },
+  });
+  return { comment: updated };
+}

@@ -25,6 +25,12 @@ export function conversationRoom(conversationId: string): string {
 export function emitToUser(userId: string, event: string, payload: unknown): void {
   ioInstance?.to(userRoom(userId)).emit(event, payload);
 }
+export function channelRoom(channelId: string): string {
+  return `channel:${channelId}`;
+}
+export function emitToChannel(channelId: string, event: string, payload: unknown): void {
+  getIo()?.to(channelRoom(channelId)).emit(event, payload);
+}
 export function emitToConversation(conversationId: string, event: string, payload: unknown): void {
   ioInstance?.to(conversationRoom(conversationId)).emit(event, payload);
 }
@@ -77,6 +83,19 @@ export function createSocketServer(httpServer: HttpServer): Server {
       if (!member) return ack?.({ ok: false, error: "Not a participant" });
       await socket.join(conversationRoom(conversationId));
       return ack?.({ ok: true });
+    });
+
+    socket.on("channel:join", async (channelId: unknown, ack?: (r: unknown) => void) => {
+      if (typeof channelId !== "string") return ack?.({ ok: false, error: "channelId required" });
+      const channel = await prisma.channel.findUnique({ where: { id: channelId }, select: { status: true, creatorId: true } });
+      if (!channel || (channel.status !== "APPROVED" && channel.creatorId !== userId)) {
+        return ack?.({ ok: false, error: "Channel not found" });
+      }
+      await socket.join(channelRoom(channelId));
+      return ack?.({ ok: true });
+    });
+    socket.on("channel:leave", async (channelId: unknown) => {
+      if (typeof channelId === "string") await socket.leave(channelRoom(channelId));
     });
 
     socket.on("conversation:leave", async (conversationId: unknown) => {

@@ -235,3 +235,43 @@ export async function unreadMessageCount(me: AuthUser) {
   }
   return { unreadCount: total };
 }
+
+export async function toggleMute(me: AuthUser, conversationId: string) {
+  const participant = await getParticipant(conversationId, me.id);
+  const updated = await prisma.conversationParticipant.update({
+    where: { conversationId_userId: { conversationId, userId: me.id } },
+    data: { muted: !participant.muted },
+  });
+  return { muted: updated.muted };
+}
+
+export async function addGroupMember(me: AuthUser, conversationId: string, userId: string) {
+  const conversation = await prisma.conversation.findUnique({ where: { id: conversationId } });
+  if (!conversation || conversation.type !== "GROUP") throw AppError.notFound("Group not found");
+  const participant = await getParticipant(conversationId, me.id);
+  if (participant.role !== "ADMIN") throw AppError.forbidden("Only group admin can add members");
+  const member = await prisma.conversationParticipant.upsert({
+    where: { conversationId_userId: { conversationId, userId } },
+    create: { conversationId, userId, role: "MEMBER" },
+    update: {},
+  });
+  emitToUser(userId, "conversation:added", { conversationId });
+  return { member: { userId: member.userId, role: member.role } };
+}
+
+export async function removeGroupMember(me: AuthUser, conversationId: string, userId: string) {
+  const conversation = await prisma.conversation.findUnique({ where: { id: conversationId } });
+  if (!conversation || conversation.type !== "GROUP") throw AppError.notFound("Group not found");
+  const participant = await getParticipant(conversationId, me.id);
+  if (participant.role !== "ADMIN" && userId !== me.id) throw AppError.forbidden("Only group admin can remove members");
+  await prisma.conversationParticipant.deleteMany({ where: { conversationId, userId } });
+  return { removed: true };
+}
+
+export async function leaveConversation(me: AuthUser, conversationId: string) {
+  await getParticipant(conversationId, me.id);
+  await prisma.conversationParticipant.delete({
+    where: { conversationId_userId: { conversationId, userId: me.id } },
+  });
+  return { left: true };
+}

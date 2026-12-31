@@ -146,5 +146,9 @@ export function createSocialRouter(): Router {
     } catch (error) { next(error); }
   });
 
+  router.patch("/comments/:id", validate({ body: commentSchema }), async (req, res, next) => {
+    try { sendSuccess(res, await social.editComment(getAuthUser(req), getRequiredParam(req, "id"), req.body.content)); }
+    catch (error) { next(error); }
+  });
   return router;
 }

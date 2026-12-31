@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { z } from "zod";
 import { validate } from "../../shared/middleware/validate";
 import { requireAuth, getAuthUser } from "../../shared/auth/auth-middleware";
 import { sendSuccess } from "../../shared/utils/response";
@@ -40,6 +41,18 @@ export function createChatRouter(): Router {
   });
   router.get("/messages/unread-count", async (req, res, next) => {
     try { sendSuccess(res, await svc.unreadMessageCount(getAuthUser(req))); } catch (e) { next(e); }
+  });
+  router.post("/conversations/:id/mute", async (req, res, next) => {
+    try { sendSuccess(res, await svc.toggleMute(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.post("/conversations/:id/members", validate({ body: z.object({ userId: z.string().min(1) }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.addGroupMember(getAuthUser(req), getRequiredParam(req, "id"), req.body.userId), 201); } catch (e) { next(e); }
+  });
+  router.delete("/conversations/:id/members/:userId", async (req, res, next) => {
+    try { sendSuccess(res, await svc.removeGroupMember(getAuthUser(req), getRequiredParam(req, "id"), getRequiredParam(req, "userId"))); } catch (e) { next(e); }
+  });
+  router.post("/conversations/:id/leave", async (req, res, next) => {
+    try { sendSuccess(res, await svc.leaveConversation(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
   });
   return router;
 }
