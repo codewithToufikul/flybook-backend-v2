@@ -2,7 +2,7 @@
   "name": "flybook-backend-v2",
   "version": "0.1.0",
   "private": true,
-  "description": "FlyBook backend v2 — Node.js, Express, TypeScript, PostgreSQL, Prisma, Redis, BullMQ, Socket.IO",
+  "description": "FlyBook backend v2 \u2014 Node.js, Express, TypeScript, PostgreSQL, Prisma, Redis, BullMQ, Socket.IO",
   "type": "commonjs",
   "main": "dist/server.js",
   "engines": {
@@ -21,7 +21,8 @@
     "prisma:studio": "prisma studio",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
-    "db:migrate": "sh -c 'prisma migrate dev --name \"$1\" && prisma generate' --"
+    "db:migrate": "sh -c 'prisma migrate dev --name \"$1\" && prisma generate' --",
+    "migrate:legacy": "tsx scripts/migrate/migrate.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
@@ -36,6 +37,7 @@
     "helmet": "^9.0.0",
     "ioredis": "^6.2.0",
     "jsonwebtoken": "^9.0.3",
+    "mongodb": "^8.0.0",
     "nodemailer": "^11.4.1",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
