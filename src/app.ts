@@ -16,6 +16,9 @@ import { createCommunityRouter } from "./modules/community/community.routes";
 import { createChannelRouter } from "./modules/channel/channel.routes";
 import { createNewsRouter } from "./modules/news/news.routes";
 import { createAdminRouter } from "./modules/admin/admin.routes";
+import { createChatRouter } from "./modules/chat/chat.routes";
+import { createNotificationRouter } from "./modules/notification/notification.routes";
+import { createCallRouter } from "./modules/call/call.routes";
 import type { HealthCheckers } from "./modules/health/health.service";
 import { sendSuccess } from "./shared/utils/response";
 
@@ -55,7 +58,7 @@ export function createApp(options: AppOptions = {}): Express {
   app.use("/api", apiRateLimit);
 
   app.get("/", (_req, res) => {
-    sendSuccess(res, { name: "flybook-backend-v2", version: "0.1.0", phase: 4 });
+    sendSuccess(res, { name: "flybook-backend-v2", version: "0.1.0", phase: 5 });
   });
   app.use("/api/v2/health", createHealthRouter(options.healthCheckers));
 
@@ -67,7 +70,10 @@ export function createApp(options: AppOptions = {}): Express {
   app.use("/api/v2", createChannelRouter());
   app.use("/api/v2", createNewsRouter());
   app.use("/api/v2", createAdminRouter());
-  // পরের phase: chat, call, wallet, marketplace ...
+  app.use("/api/v2", createChatRouter());
+  app.use("/api/v2", createNotificationRouter());
+  app.use("/api/v2", createCallRouter());
+  // পরের phase: wallet, marketplace ...
 
   app.use(notFoundHandler);
   app.use(errorHandler);

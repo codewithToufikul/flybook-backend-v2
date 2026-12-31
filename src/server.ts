@@ -6,11 +6,13 @@ import { prisma } from "./infra/db/prisma";
 import { redis } from "./infra/redis/redis";
 import { closeQueues } from "./infra/queue/queues";
 import { createSocketServer } from "./infra/socket/socket";
+import { startWorkers, closeWorkers } from "./infra/queue/workers";
 
 async function main(): Promise<void> {
   const app = createApp();
   const httpServer = createServer(app);
   const io = createSocketServer(httpServer);
+  startWorkers();
 
   // Rate-limit store আগেই connect শুরু করে থাকতে পারে
   if (redis.status === "wait") {
@@ -30,6 +32,7 @@ async function main(): Promise<void> {
     logger.info({ signal }, "Shutting down gracefully");
     io.close();
     httpServer.close(async () => {
+      await closeWorkers().catch(() => undefined);
       await closeQueues().catch(() => undefined);
       await prisma.$disconnect().catch(() => undefined);
       redis.disconnect();
