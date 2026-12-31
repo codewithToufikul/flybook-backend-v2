@@ -97,6 +97,7 @@ model User {
   productReviews ProductReview[]
   banners       Banner[]
   shops         Shop[]
+  payments          Payment[]
 
   @@index([status, createdAt])
   @@map("users")
@@ -944,4 +945,34 @@ model ShopPost {
   createdAt DateTime @default(now()) @map("created_at")
   @@index([shopId, createdAt])
   @@map("shop_posts")
+}
+
+enum PaymentPurpose {
+  WALLET_TOPUP
+  ORDER_PAYMENT
+}
+
+enum PaymentRecordStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+}
+
+model Payment {
+  id                    String              @id @default(cuid())
+  userId                String              @map("user_id")
+  user                  User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose               PaymentPurpose
+  orderId               String?             @map("order_id")
+  amountPoisa           Int                 @map("amount_poisa")
+  status                PaymentRecordStatus @default(PENDING)
+  merchantTransactionId String              @unique @map("merchant_transaction_id")
+  providerTransactionId String?             @map("provider_transaction_id")
+  verifiedAt            DateTime?           @map("verified_at")
+  createdAt             DateTime            @default(now()) @map("created_at")
+  updatedAt             DateTime            @updatedAt @map("updated_at")
+
+  @@index([userId, createdAt])
+  @@map("payments")
 }

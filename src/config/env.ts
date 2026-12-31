@@ -38,6 +38,14 @@ const envSchema = z.object({
   MIN_WITHDRAW_POISA: z.coerce.number().int().positive().default(1000),
   DELIVERY_CHARGE_POISA: z.coerce.number().int().nonnegative().default(8000),
   SELLER_COMMISSION_PERCENT: z.coerce.number().int().min(0).max(100).default(0),
+  // EPS payment (optional — না থাকলে payment বন্ধ, বাকি সব চলে)
+  EPS_STORE_ID: z.string().optional(),
+  EPS_USER_NAME: z.string().optional(),
+  EPS_PASSWORD: z.string().optional(),
+  EPS_HASH_KEY: z.string().optional(),
+  EPS_IS_SANDBOX: z.coerce.boolean().default(true),
+  EPS_BASE_URL: z.string().url().optional(),
+  PUBLIC_CALLBACK_BASE_URL: z.string().url().optional(),
   LOG_LEVEL: z
     .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
     .default("info"),
