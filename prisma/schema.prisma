@@ -1638,3 +1638,30 @@ model HospitalTicket {
   @@index([patientId, createdAt])
   @@map("hospital_tickets")
 }
+
+model VaultShare {
+  id         String   @id @default(cuid())
+  patientId  String   @map("patient_id")
+  hospitalId String   @map("hospital_id")
+  expiresAt  DateTime @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([patientId, hospitalId])
+  @@map("vault_shares")
+}
+
+model VaultReport {
+  id         String   @id @default(cuid())
+  patientId  String   @map("patient_id")
+  hospitalId String   @map("hospital_id")
+  title      String
+  description String?
+  fileUrl    String   @map("file_url")
+  fileType   String?  @map("file_type")
+  status     String   @default("PENDING")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([patientId, status])
+  @@map("vault_reports")
+}

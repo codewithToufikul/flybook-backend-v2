@@ -17,6 +17,27 @@ export const otpSender: OtpSender = {
       logger.info({ identifier, purpose, otp: code }, "DEV OTP (console delivery)");
       return;
     }
+    if (env.OTP_DELIVERY === "sms") {
+      if (!env.MIMSMS_API_KEY || !env.MIMSMS_SENDER_ID) {
+        logger.warn({ identifier, purpose }, "SMS OTP skipped — MimSMS not configured");
+        return;
+      }
+      const response = await fetch(`${env.MIMSMS_BASE_URL}/api/SmsSending/SMS`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          UserName: env.MIMSMS_SENDER_ID,
+          Apikey: env.MIMSMS_API_KEY,
+          MobileNumber: identifier,
+          CampaignId: "null",
+          SenderName: env.MIMSMS_SENDER_ID,
+          TransactionType: "T",
+          Message: `Your FlyBook verification code is ${code}`,
+        }),
+      });
+      if (!response.ok) logger.warn({ identifier, status: response.status }, "MimSMS send failed");
+      return;
+    }
     if (env.OTP_DELIVERY === "email") {
       const { getQueue, QUEUE_NAMES } = await import("../../infra/queue/queues");
       await getQueue(QUEUE_NAMES.email).add("otp", {

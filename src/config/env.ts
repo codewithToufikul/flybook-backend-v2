@@ -19,7 +19,11 @@ const envSchema = z.object({
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
   OTP_TTL_MINUTES: z.coerce.number().int().min(1).max(60).default(10),
-  OTP_DELIVERY: z.enum(["console", "disabled", "email"]).default("console"),
+  OTP_DELIVERY: z.enum(["console", "disabled", "email", "sms"]).default("console"),
+  // MimSMS (optional — না থাকলে SMS OTP বন্ধ)
+  MIMSMS_API_KEY: z.string().optional(),
+  MIMSMS_SENDER_ID: z.string().optional(),
+  MIMSMS_BASE_URL: z.string().url().default("https://api.mimsms.com"),
   AGORA_APP_ID: z.string().optional(),
   AGORA_APP_CERTIFICATE: z.string().optional(),
   ONESIGNAL_APP_ID: z.string().optional(),

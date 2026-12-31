@@ -297,3 +297,19 @@ export async function deactivateAccount(userId: string, password: string) {
   ]);
   return { message: "Account deactivate হয়েছে" };
 }
+
+export async function requestPhoneOtp(userId: string, phone: string) {
+  const existing = await prisma.user.findUnique({ where: { phone }, select: { id: true } });
+  if (existing && existing.id !== userId) throw AppError.conflict("এই phone অন্য account-এ আছে");
+  await issueOtp(phone, "PHONE_VERIFY");
+  return { message: "OTP পাঠানো হয়েছে" };
+}
+
+export async function verifyPhone(userId: string, phone: string, code: string) {
+  await verifyOtp(phone, "PHONE_VERIFY", code);
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: { phone, phoneVerifiedAt: new Date() },
+  });
+  return { user: toPublicUser(user) };
+}

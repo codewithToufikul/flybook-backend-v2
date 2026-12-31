@@ -129,5 +129,86 @@ export function createHospitalRouter(): Router {
     try { sendSuccess(res, await svc.updateTicketStatus(getAuthUser(req), getRequiredParam(req, "id"), req.body.status)); } catch (e) { next(e); }
   });
 
+  router.get("/admin/organizations/pending", manage, async (_req, res, next) => {
+    try { sendSuccess(res, await svc.listPendingOrganizations()); } catch (e) { next(e); }
+  });
+  router.get("/admin/professionals/pending", manage, async (_req, res, next) => {
+    try { sendSuccess(res, await svc.listPendingProfessionals()); } catch (e) { next(e); }
+  });
+  router.get("/admin/hospitals/pending", manage, async (_req, res, next) => {
+    try { sendSuccess(res, await svc.listPendingHospitals()); } catch (e) { next(e); }
+  });
+  router.get("/organizations/mine", async (req, res, next) => {
+    try { sendSuccess(res, await svc.myOrganizations(getAuthUser(req))); } catch (e) { next(e); }
+  });
+  router.patch("/organizations/:id", validate({ body: organizationSchema.partial() }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.updateOrganization(getAuthUser(req), getRequiredParam(req, "id"), req.body)); } catch (e) { next(e); }
+  });
+  router.delete("/organizations/:id", async (req, res, next) => {
+    try { sendSuccess(res, await svc.deleteOrganization(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.patch("/organizations/:id/sections/:sectionId", validate({ body: orgSectionSchema.partial() }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.updateOrgSection(getAuthUser(req), getRequiredParam(req, "id"), getRequiredParam(req, "sectionId"), req.body)); } catch (e) { next(e); }
+  });
+  router.delete("/organizations/:id/sections/:sectionId", async (req, res, next) => {
+    try { sendSuccess(res, await svc.deleteOrgSection(getAuthUser(req), getRequiredParam(req, "id"), getRequiredParam(req, "sectionId"))); } catch (e) { next(e); }
+  });
+  router.patch("/organizations/:id/events/:eventId", validate({ body: orgEventSchema.partial() }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.updateOrgEvent(getAuthUser(req), getRequiredParam(req, "id"), getRequiredParam(req, "eventId"), req.body)); } catch (e) { next(e); }
+  });
+  router.delete("/organizations/:id/events/:eventId", async (req, res, next) => {
+    try { sendSuccess(res, await svc.deleteOrgEvent(getAuthUser(req), getRequiredParam(req, "id"), getRequiredParam(req, "eventId"))); } catch (e) { next(e); }
+  });
+  router.get("/professionals/me", async (req, res, next) => {
+    try { sendSuccess(res, await svc.myProfessionalStatus(getAuthUser(req))); } catch (e) { next(e); }
+  });
+  router.patch("/admin/complaints/:id", manage, validate({ body: z.object({ status: z.enum(["PENDING", "RESOLVED", "CLOSED"]) }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.updateComplaintStatus(getRequiredParam(req, "id"), req.body.status)); } catch (e) { next(e); }
+  });
+  router.post("/hospital-desk/conversations/:id/close", async (req, res, next) => {
+    try { sendSuccess(res, await svc.closeHospitalConversation(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.post("/hospital-desk/conversations/:id/suggest-doctor", validate({ body: z.object({ text: z.string().min(1).max(5000) }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.suggestDoctor(getAuthUser(req), getRequiredParam(req, "id"), req.body.text), 201); } catch (e) { next(e); }
+  });
+  router.get("/hospital-tickets/verify/:ticketNumber", async (req, res, next) => {
+    try { sendSuccess(res, await svc.verifyTicket(getAuthUser(req), getRequiredParam(req, "ticketNumber"))); } catch (e) { next(e); }
+  });
+  router.get("/hospitals/mine/stats", async (req, res, next) => {
+    try { sendSuccess(res, await svc.hospitalStats(getAuthUser(req))); } catch (e) { next(e); }
+  });
+  router.patch("/hospitals/mine", validate({ body: hospitalSchema.partial() }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.updateHospitalProfile(getAuthUser(req), req.body)); } catch (e) { next(e); }
+  });
+  router.patch("/hospitals/mine/doctors/:doctorId", validate({ body: doctorSchema.partial() }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.updateDoctor(getAuthUser(req), getRequiredParam(req, "doctorId"), req.body)); } catch (e) { next(e); }
+  });
+  router.delete("/hospitals/mine/doctors/:doctorId", async (req, res, next) => {
+    try { sendSuccess(res, await svc.deleteDoctor(getAuthUser(req), getRequiredParam(req, "doctorId"))); } catch (e) { next(e); }
+  });
+  router.post("/vault/share", validate({ body: z.object({ hospitalId: z.string().min(1), hours: z.number().int().min(1).max(168).default(24) }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.shareVault(getAuthUser(req), req.body.hospitalId, req.body.hours), 201); } catch (e) { next(e); }
+  });
+  router.delete("/vault/share/:id", async (req, res, next) => {
+    try { sendSuccess(res, await svc.revokeVaultShare(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.get("/vault/patient/:patientId", async (req, res, next) => {
+    try { sendSuccess(res, await svc.patientVaultForHospital(getAuthUser(req), getRequiredParam(req, "patientId"))); } catch (e) { next(e); }
+  });
+  router.post("/vault/send-report", validate({ body: z.object({
+    patientId: z.string().min(1),
+    title: z.string().min(1).max(200),
+    description: z.string().max(3000).optional(),
+    fileUrl: z.string().url().max(500),
+    fileType: z.string().max(60).optional(),
+  }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.sendVaultReport(getAuthUser(req), req.body), 201); } catch (e) { next(e); }
+  });
+  router.get("/vault/reports/incoming", async (req, res, next) => {
+    try { sendSuccess(res, await svc.incomingVaultReports(getAuthUser(req))); } catch (e) { next(e); }
+  });
+  router.post("/vault/reports/:id/respond", validate({ body: z.object({ accept: z.boolean() }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.respondVaultReport(getAuthUser(req), getRequiredParam(req, "id"), req.body.accept)); } catch (e) { next(e); }
+  });
   return router;
 }

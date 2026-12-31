@@ -27,6 +27,16 @@ function sessionMeta(req: Request) {
 export function createAuthRouter(): Router {
   const router = Router();
 
+  router.post("/phone-otp", requireAuth, otpRateLimit, validate({ body: z.object({ phone: z.string().trim().min(6).max(20) }) }), async (req, res, next) => {
+    try { sendSuccess(res, await authService.requestPhoneOtp(getAuthUser(req).id, req.body.phone)); } catch (error) { next(error); }
+  });
+  router.post("/verify-phone", requireAuth, validate({ body: z.object({
+    phone: z.string().trim().min(6).max(20),
+    otp: z.string().regex(/^\d{6}$/),
+  }) }), async (req, res, next) => {
+    try { sendSuccess(res, await authService.verifyPhone(getAuthUser(req).id, req.body.phone, req.body.otp)); } catch (error) { next(error); }
+  });
+
   router.get("/check-username", validate({ query: z.object({ username: z.string().trim().toLowerCase().regex(/^[a-z0-9_]{3,30}$/) }) }), async (req, res, next) => {
     try { sendSuccess(res, await authService.checkUsername(String(req.query.username))); } catch (error) { next(error); }
   });

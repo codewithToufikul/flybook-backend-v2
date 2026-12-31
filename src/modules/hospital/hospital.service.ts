@@ -4,6 +4,7 @@ import { AppError } from "../../shared/errors/AppError";
 import type { AuthUser } from "../../shared/auth/auth-middleware";
 import { isAdminRole } from "../../shared/auth/permissions";
 import { stripUndefined } from "../../shared/utils/strip-undefined";
+import { emitToUser } from "../../infra/socket/socket";
 import { notify } from "../notification/notification.service";
 import type { z } from "zod";
 import type {
@@ -123,7 +124,13 @@ export async function updateAppointmentStatus(me: AuthUser, id: string, status: 
   const isPatient = appointment.userId === me.id;
   if (!isProfessional && !isPatient && !isAdminRole(me.role)) throw AppError.forbidden("Not your appointment");
   if (isPatient && !isProfessional && status !== "CANCELLED") throw AppError.forbidden("Patient শুধু cancel করতে পারে");
-  return { appointment: await prisma.appointment.update({ where: { id }, data: { status: status as never } }) };
+  const updated = await prisma.appointment.update({ where: { id }, data: { status: status as never } });
+  await notify({
+    userId: isProfessional ? appointment.userId : appointment.professional.userId,
+    actorId: me.id, type: "SYSTEM",
+    title: "Appointment update", body: `Appointment ${status.toLowerCase()} হয়েছে`,
+  }).catch(() => undefined);
+  return { appointment: updated };
 }
 export async function createComplaint(me: AuthUser, input: z.infer<typeof complaintSchema>) {
   return { complaint: await prisma.complaint.create({ data: stripUndefined({ userId: me.id, ...input }) as never }) };
@@ -247,6 +254,8 @@ export async function sendHospitalMessage(me: AuthUser, conversationId: string, 
       data: { status: "ACTIVE" },
     });
   }
+  const { conversation } = await assertConversationAccess(me, conversationId);
+  emitToUser(conversation.patientId, "hospital:new_message", { conversationId, message });
   return { message };
 }
 export async function deskQueue() {
@@ -279,7 +288,7 @@ export async function generateTicket(input: z.infer<typeof ticketSchema>) {
     userId: input.patientId, type: "SYSTEM",
     title: "Hospital ticket", body: `${input.hospitalName}-এর ticket তৈরি: ${ticket.ticketNumber}`,
   }).catch(() => undefined);
-  return { ticket };
+  return { ticket: { ...ticket, qrPayload: ticket.ticketNumber } };
 }
 export async function myTickets(me: AuthUser) {
   return { tickets: await prisma.hospitalTicket.findMany({ where: { patientId: me.id }, orderBy: { createdAt: "desc" } }) };
@@ -297,4 +306,180 @@ export async function updateTicketStatus(me: AuthUser, id: string, status: strin
   const allowed = (await isHospitalDesk(me)) || ticket.hospital?.ownerId === me.id;
   if (!allowed) throw AppError.forbidden("Ticket status বদলানো যাবে না");
   return { ticket: await prisma.hospitalTicket.update({ where: { id }, data: { status: status as never } }) };
+}
+
+// ---------- Phase 19 gap fix ----------
+export async function listPendingOrganizations() {
+  return { organizations: await prisma.organization.findMany({ where: { status: "PENDING" }, include: { owner: { select: publicUser } }, orderBy: { createdAt: "desc" } }) };
+}
+export async function listPendingProfessionals() {
+  return { professionals: await prisma.professionalProfile.findMany({ where: { status: "PENDING" }, include: { user: { select: publicUser } }, orderBy: { createdAt: "desc" } }) };
+}
+export async function listPendingHospitals() {
+  return { hospitals: await prisma.hospital.findMany({ where: { status: "PENDING" }, include: { owner: { select: publicUser } }, orderBy: { createdAt: "desc" } }) };
+}
+export async function myOrganizations(me: AuthUser) {
+  return { organizations: await prisma.organization.findMany({ where: { ownerId: me.id }, include: { sections: true, events: true }, orderBy: { createdAt: "desc" } }) };
+}
+export async function updateOrganization(me: AuthUser, id: string, input: Partial<z.infer<typeof organizationSchema>>) {
+  await assertOrgOwner(me, id);
+  return { organization: await prisma.organization.update({ where: { id }, data: stripUndefined(input) }) };
+}
+export async function deleteOrganization(me: AuthUser, id: string) {
+  const org = await assertOrgOwner(me, id);
+  await prisma.organization.delete({ where: { id: org.id } });
+  return { deleted: true };
+}
+export async function updateOrgSection(me: AuthUser, orgId: string, sectionId: string, input: Partial<z.infer<typeof orgSectionSchema>>) {
+  await assertOrgOwner(me, orgId);
+  const result = await prisma.orgSection.updateMany({ where: { id: sectionId, organizationId: orgId }, data: stripUndefined(input) });
+  if (result.count === 0) throw AppError.notFound("Section not found");
+  return { section: await prisma.orgSection.findUnique({ where: { id: sectionId } }) };
+}
+export async function deleteOrgSection(me: AuthUser, orgId: string, sectionId: string) {
+  await assertOrgOwner(me, orgId);
+  const result = await prisma.orgSection.deleteMany({ where: { id: sectionId, organizationId: orgId } });
+  if (result.count === 0) throw AppError.notFound("Section not found");
+  return { deleted: true };
+}
+export async function updateOrgEvent(me: AuthUser, orgId: string, eventId: string, input: Partial<z.infer<typeof orgEventSchema>>) {
+  await assertOrgOwner(me, orgId);
+  const result = await prisma.orgEvent.updateMany({ where: { id: eventId, organizationId: orgId }, data: stripUndefined(input) as never });
+  if (result.count === 0) throw AppError.notFound("Event not found");
+  return { event: await prisma.orgEvent.findUnique({ where: { id: eventId } }) };
+}
+export async function deleteOrgEvent(me: AuthUser, orgId: string, eventId: string) {
+  await assertOrgOwner(me, orgId);
+  const result = await prisma.orgEvent.deleteMany({ where: { id: eventId, organizationId: orgId } });
+  if (result.count === 0) throw AppError.notFound("Event not found");
+  return { deleted: true };
+}
+export async function myProfessionalStatus(me: AuthUser) {
+  const profile = await prisma.professionalProfile.findUnique({ where: { userId: me.id } });
+  if (!profile) return { professionalProfile: null, stats: null };
+  const [pending, approved, finished] = await Promise.all([
+    prisma.appointment.count({ where: { professionalId: profile.id, status: "PENDING" } }),
+    prisma.appointment.count({ where: { professionalId: profile.id, status: "APPROVED" } }),
+    prisma.appointment.count({ where: { professionalId: profile.id, status: "FINISHED" } }),
+  ]);
+  return { professionalProfile: profile, stats: { pending, approved, finished } };
+}
+export async function updateComplaintStatus(id: string, status: string) {
+  return { complaint: await prisma.complaint.update({ where: { id }, data: { status } }) };
+}
+export async function closeHospitalConversation(me: AuthUser, conversationId: string) {
+  await assertConversationAccess(me, conversationId);
+  return { conversation: await prisma.hospitalConversation.update({ where: { id: conversationId }, data: { status: "CLOSED" } }) };
+}
+export async function suggestDoctor(me: AuthUser, conversationId: string, text: string) {
+  const { isDesk, conversation } = await assertConversationAccess(me, conversationId);
+  if (!isDesk) throw AppError.forbidden("শুধু desk doctor suggest করতে পারে");
+  const message = await prisma.hospitalMessage.create({
+    data: { conversationId, senderId: me.id, senderRole: "ADMIN", text },
+  });
+  await prisma.hospitalConversation.update({ where: { id: conversationId }, data: { status: "SUGGESTED" } });
+  emitToUser(conversation.patientId, "hospital:suggest_doctor", { conversationId, message });
+  return { message };
+}
+export async function verifyTicket(me: AuthUser, ticketNumber: string) {
+  const ticket = await prisma.hospitalTicket.findUnique({ where: { ticketNumber }, include: { hospital: { select: { ownerId: true } }, patient: { select: publicUser } } });
+  if (!ticket) throw AppError.notFound("Ticket not found");
+  const allowed = (await isHospitalDesk(me)) || ticket.hospital?.ownerId === me.id;
+  if (!allowed) throw AppError.forbidden("Ticket verify করা যাবে না");
+  return { ticket, valid: ticket.status === "ISSUED" || ticket.status === "ARRIVED" };
+}
+export async function hospitalStats(me: AuthUser) {
+  const hospital = await assertHospitalOwner(me);
+  const tickets = await prisma.hospitalTicket.findMany({ where: { hospitalId: hospital.id } });
+  return {
+    totalTickets: tickets.length,
+    totalDiscountPoisa: tickets.reduce((sum, t) => sum + t.discountPoisa, 0),
+    totalPayablePoisa: tickets.reduce((sum, t) => sum + t.payablePoisa, 0),
+    byStatus: tickets.reduce<Record<string, number>>((acc, t) => { acc[t.status] = (acc[t.status] ?? 0) + 1; return acc; }, {}),
+  };
+}
+export async function updateDoctor(me: AuthUser, doctorId: string, input: Partial<z.infer<typeof doctorSchema>>) {
+  const hospital = await assertHospitalOwner(me);
+  const result = await prisma.hospitalDoctor.updateMany({ where: { id: doctorId, hospitalId: hospital.id }, data: stripUndefined(input) });
+  if (result.count === 0) throw AppError.notFound("Doctor not found");
+  return { doctor: await prisma.hospitalDoctor.findUnique({ where: { id: doctorId } }) };
+}
+export async function deleteDoctor(me: AuthUser, doctorId: string) {
+  const hospital = await assertHospitalOwner(me);
+  const result = await prisma.hospitalDoctor.deleteMany({ where: { id: doctorId, hospitalId: hospital.id } });
+  if (result.count === 0) throw AppError.notFound("Doctor not found");
+  return { deleted: true };
+}
+export async function updateHospitalProfile(me: AuthUser, input: Partial<z.infer<typeof hospitalSchema>>) {
+  const hospital = await prisma.hospital.findUnique({ where: { ownerId: me.id } });
+  if (!hospital) throw AppError.notFound("Hospital profile not found");
+  return { hospital: await prisma.hospital.update({ where: { id: hospital.id }, data: stripUndefined(input) }) };
+}
+
+// Vault sharing — patient-এর consent ছাড়া কেউ prescription দেখতে পারবে না
+export async function shareVault(me: AuthUser, hospitalId: string, hours = 24) {
+  const hospital = await prisma.hospital.findUnique({ where: { id: hospitalId } });
+  if (!hospital || hospital.status !== "APPROVED") throw AppError.notFound("Hospital not found");
+  const share = await prisma.vaultShare.create({
+    data: { patientId: me.id, hospitalId, expiresAt: new Date(Date.now() + hours * 60 * 60 * 1000) },
+  });
+  await notify({
+    userId: hospital.ownerId, actorId: me.id, type: "SYSTEM",
+    title: "Vault shared", body: `Patient ${hours} ঘণ্টার জন্য prescription vault share করেছে`,
+  }).catch(() => undefined);
+  return { share };
+}
+export async function revokeVaultShare(me: AuthUser, shareId: string) {
+  const result = await prisma.vaultShare.updateMany({
+    where: { id: shareId, patientId: me.id, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+  if (result.count === 0) throw AppError.notFound("Share not found");
+  return { revoked: true };
+}
+export async function patientVaultForHospital(me: AuthUser, patientId: string) {
+  const hospital = await assertHospitalOwner(me);
+  const share = await prisma.vaultShare.findFirst({
+    where: { patientId, hospitalId: hospital.id, revokedAt: null, expiresAt: { gt: new Date() } },
+  });
+  if (!share) throw AppError.forbidden("Patient vault share করেনি বা মেয়াদ শেষ");
+  return {
+    prescriptions: await prisma.prescription.findMany({ where: { userId: patientId }, orderBy: { createdAt: "desc" } }),
+    shareExpiresAt: share.expiresAt,
+  };
+}
+export async function sendVaultReport(me: AuthUser, input: { patientId: string; title: string; description?: string; fileUrl: string; fileType?: string }) {
+  const hospital = await assertHospitalOwner(me);
+  const report = await prisma.vaultReport.create({
+    data: stripUndefined({ hospitalId: hospital.id, ...input }) as never,
+  });
+  await notify({
+    userId: input.patientId, actorId: me.id, type: "SYSTEM",
+    title: "New report", body: `${hospital.name} থেকে report এসেছে — approve করলে vault-এ যোগ হবে`,
+  }).catch(() => undefined);
+  return { report };
+}
+export async function incomingVaultReports(me: AuthUser) {
+  return { reports: await prisma.vaultReport.findMany({ where: { patientId: me.id }, orderBy: { createdAt: "desc" } }) };
+}
+export async function respondVaultReport(me: AuthUser, reportId: string, accept: boolean) {
+  const report = await prisma.vaultReport.findUnique({ where: { id: reportId } });
+  if (!report || report.patientId !== me.id) throw AppError.notFound("Report not found");
+  if (report.status !== "PENDING") throw AppError.conflict("আগেই সিদ্ধান্ত হয়েছে");
+  const updated = await prisma.vaultReport.update({
+    where: { id: reportId },
+    data: { status: accept ? "ACCEPTED" : "REJECTED" },
+  });
+  if (accept) {
+    await prisma.prescription.create({
+      data: {
+        userId: me.id,
+        title: report.title,
+        ...(report.description ? { description: report.description } : {}),
+        fileUrl: report.fileUrl,
+        ...(report.fileType ? { fileType: report.fileType } : {}),
+      },
+    });
+  }
+  return { report: updated };
 }
