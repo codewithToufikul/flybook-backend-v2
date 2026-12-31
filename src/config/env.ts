@@ -46,6 +46,11 @@ const envSchema = z.object({
   EPS_IS_SANDBOX: z.coerce.boolean().default(true),
   EPS_BASE_URL: z.string().url().optional(),
   PUBLIC_CALLBACK_BASE_URL: z.string().url().optional(),
+  // S3 upload (optional — না থাকলে upload বন্ধ)
+  AWS_ACCESS_KEY_ID: z.string().optional(),
+  AWS_SECRET_ACCESS_KEY: z.string().optional(),
+  AWS_REGION: z.string().default("ap-southeast-1"),
+  AWS_S3_BUCKET_NAME: z.string().optional(),
   LOG_LEVEL: z
     .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
     .default("info"),

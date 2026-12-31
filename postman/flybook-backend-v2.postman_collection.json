@@ -2822,6 +2822,365 @@
           }
         }
       ]
+    },
+    {
+      "name": "Phase 9 — Books + Upload",
+      "item": [
+        {
+          "name": "Books list",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/books",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "books"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Nearby books",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/books/nearby?latitude=23.876&longitude=90.380",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "books",
+                "nearby"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add Library book",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/books",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "books"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"LIBRARY\",\n  \"title\": \"\\u09aa\\u09a5\\u09c7\\u09b0 \\u09aa\\u09be\\u0981\\u099a\\u09be\\u09b2\\u09c0\",\n  \"writer\": \"\\u09ac\\u09bf\\u09ad\\u09c2\\u09a4\\u09bf\\u09ad\\u09c2\\u09b7\\u09a3 \\u09ac\\u09a8\\u09cd\\u09a6\\u09cd\\u09af\\u09cb\\u09aa\\u09be\\u09a7\\u09cd\\u09af\\u09be\\u09af\\u09bc\",\n  \"returnDays\": 14\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j=pm.response.json();",
+                  "if(j.data?.book?.id) pm.environment.set(\"bookId\",j.data.book.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add Onindo book",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/books",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "books"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ONINDO\",\n  \"title\": \"\\u0985\\u09a8\\u09bf\\u09a8\\u09cd\\u09a6\\u09cd\\u09af \\u09ac\\u0987\"\n}"
+            }
+          }
+        },
+        {
+          "name": "My books",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/books/mine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "books",
+                "mine"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Request book",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/books/{{bookId}}/request",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "books",
+                "{{bookId}}",
+                "request"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j=pm.response.json();",
+                  "if(j.data?.request?.id) pm.environment.set(\"bookRequestId\",j.data.request.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Book requests (owner)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/books/{{bookId}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "books",
+                "{{bookId}}",
+                "requests"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Accept request (owner)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/book-requests/{{bookRequestId}}/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "book-requests",
+                "{{bookRequestId}}",
+                "accept"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Return request (holder)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/books/{{bookId}}/return-request",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "books",
+                "{{bookId}}",
+                "return-request"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Accept return (owner)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/books/{{bookId}}/return-accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "books",
+                "{{bookId}}",
+                "return-accept"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Book journey",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/books/{{bookId}}/journey",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "books",
+                "{{bookId}}",
+                "journey"
+              ]
+            }
+          }
+        },
+        {
+          "name": "PDF books",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/pdf-books",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "pdf-books"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload presigned URL",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/uploads/presigned-url",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "uploads",
+                "presigned-url"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"folder\": \"posts\",\n  \"contentType\": \"image/jpeg\",\n  \"sizeBytes\": 102400\n}"
+            }
+          }
+        }
+      ]
     }
   ]
 }

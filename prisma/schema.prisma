@@ -98,6 +98,8 @@ model User {
   banners       Banner[]
   shops         Shop[]
   payments          Payment[]
+  books             Book[]
+  bookRequests      BookRequest[]
 
   @@index([status, createdAt])
   @@map("users")
@@ -975,4 +977,96 @@ model Payment {
 
   @@index([userId, createdAt])
   @@map("payments")
+}
+
+enum BookType {
+  LIBRARY
+  ONINDO
+}
+
+enum BookStatus {
+  AVAILABLE
+  LENT
+}
+
+enum BookRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+  RETURN_REQUESTED
+  RETURNED
+}
+
+model Book {
+  id             String     @id @default(cuid())
+  legacyMongoId  String?    @unique @map("legacy_mongo_id")
+  type           BookType   @default(LIBRARY)
+  ownerId        String     @map("owner_id")
+  owner          User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  currentHolderId String?   @map("current_holder_id")
+  title          String
+  writer         String?
+  details        String?
+  imageUrl       String?    @map("image_url")
+  latitude       Float?
+  longitude      Float?
+  returnDays     Int        @default(14) @map("return_days")
+  status         BookStatus @default(AVAILABLE)
+  deletedAt      DateTime?  @map("deleted_at")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+  requests       BookRequest[]
+  transfers      BookTransfer[]
+
+  @@index([type, status, createdAt])
+  @@index([ownerId])
+  @@map("books")
+}
+
+model BookRequest {
+  id           String            @id @default(cuid())
+  bookId       String            @map("book_id")
+  book         Book              @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  requesterId  String            @map("requester_id")
+  requester    User              @relation(fields: [requesterId], references: [id], onDelete: Cascade)
+  facePhotoUrl String?           @map("face_photo_url")
+  status       BookRequestStatus @default(PENDING)
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  @@index([bookId, status])
+  @@index([requesterId, createdAt])
+  @@map("book_requests")
+}
+
+model BookTransfer {
+  id              String    @id @default(cuid())
+  bookId          String    @map("book_id")
+  book            Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  fromUserId      String    @map("from_user_id")
+  toUserId        String    @map("to_user_id")
+  dueAt           DateTime? @map("due_at")
+  returnedAt      DateTime? @map("returned_at")
+  conditionPhotos Json?     @map("condition_photos")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  @@index([bookId, createdAt])
+  @@map("book_transfers")
+}
+
+model PdfBook {
+  id            String   @id @default(cuid())
+  legacyMongoId String?  @unique @map("legacy_mongo_id")
+  title         String
+  writer        String?
+  category      String?
+  description   String?
+  pdfUrl        String   @map("pdf_url")
+  coverUrl      String?  @map("cover_url")
+  pageCount     Int?     @map("page_count")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("pdf_books")
 }
