@@ -37,11 +37,13 @@ export const projectSchema = z.object({
   category: z.string().max(80).optional(),
   skills: z.array(z.string().max(60)).max(30).default([]),
   budgetPoisa: z.number().int().min(100),
+  budgetType: z.enum(["FIXED", "HOURLY"]).default("FIXED"),
   deadline: z.string().datetime().optional(),
 });
 
 export const proposalSchema = z.object({
   coverLetter: z.string().min(1).max(5000),
   proposedPricePoisa: z.number().int().min(100),
+  hourlyRatePoisa: z.number().int().min(100).optional(),
   deliveryDays: z.number().int().min(1).max(365),
 });

@@ -51,16 +51,22 @@ export async function createJob(me: AuthUser, input: z.infer<typeof jobSchema>) 
   await assertApprovedEmployer(me);
   return { job: await prisma.job.create({ data: stripUndefined({ employerId: me.id, ...input }) as never }) };
 }
-export async function listJobs(query: { search?: string; category?: string; limit: number }) {
+export async function listJobs(query: { search?: string; category?: string; jobType?: string; location?: string; experienceLevel?: string; limit: number }) {
   return {
     jobs: await prisma.job.findMany({
       where: {
         status: "OPEN",
         OR: [{ deadline: null }, { deadline: { gt: new Date() } }],
         ...(query.category ? { category: query.category } : {}),
-        ...(query.search ? { title: { contains: query.search, mode: "insensitive" } } : {}),
+        ...(query.jobType ? { jobType: query.jobType } : {}),
+        ...(query.location ? { location: { contains: query.location, mode: "insensitive" } } : {}),
+        ...(query.experienceLevel ? { experienceLevel: query.experienceLevel } : {}),
+        ...(query.search ? { OR: [
+          { title: { contains: query.search, mode: "insensitive" } },
+          { description: { contains: query.search, mode: "insensitive" } },
+        ] } : {}),
       },
-      include: { employer: { select: publicUser } },
+      include: { employer: { select: publicUser }, _count: { select: { applications: true } } },
       orderBy: { createdAt: "desc" },
       take: Math.min(Math.max(query.limit, 1), 100),
     }),
@@ -163,7 +169,7 @@ export async function submitProposal(me: AuthUser, projectId: string, input: z.i
   });
   if (existing) throw AppError.conflict("আগেই proposal দিয়েছো");
   const proposal = await prisma.proposal.create({
-    data: { projectId, freelancerId: me.id, ...input },
+    data: stripUndefined({ projectId, freelancerId: me.id, ...input }) as never,
   });
   await notify({
     userId: project.clientId, actorId: me.id, type: "SYSTEM",
@@ -327,6 +333,49 @@ export async function myProposals(me: AuthUser) {
       where: { freelancerId: me.id },
       include: { project: { select: { id: true, title: true, status: true } } },
       orderBy: { createdAt: "desc" },
+    }),
+  };
+}
+
+export async function rejectProposal(me: AuthUser, proposalId: string) {
+  const proposal = await prisma.proposal.findUnique({ where: { id: proposalId }, include: { project: true } });
+  if (!proposal) throw AppError.notFound("Proposal not found");
+  if (proposal.project.clientId !== me.id) throw AppError.forbidden("Not your project");
+  if (proposal.status !== "PENDING") throw AppError.conflict("Proposal আর pending নেই");
+  const updated = await prisma.proposal.update({ where: { id: proposalId }, data: { status: "REJECTED" } });
+  await notify({
+    userId: proposal.freelancerId, actorId: me.id, type: "SYSTEM",
+    title: "Proposal rejected", body: `"${proposal.project.title}"-এর proposal reject হয়েছে`,
+  }).catch(() => undefined);
+  return { proposal: updated };
+}
+
+export async function myJobs(me: AuthUser) {
+  return {
+    jobs: await prisma.job.findMany({
+      where: { employerId: me.id },
+      include: { _count: { select: { applications: true } } },
+      orderBy: { createdAt: "desc" },
+    }),
+  };
+}
+
+export async function adminReferralHistory() {
+  const referrers = await prisma.user.findMany({
+    where: { referrals: { some: {} } },
+    select: { id: true, name: true, username: true, _count: { select: { referrals: true } } },
+    orderBy: { referrals: { _count: "desc" } },
+    take: 100,
+  });
+  return { referrers };
+}
+
+export async function adminTransferHistory() {
+  return {
+    transfers: await prisma.ledgerEntry.findMany({
+      where: { type: { in: ["TRANSFER_IN", "TRANSFER_OUT"] } },
+      orderBy: { createdAt: "desc" },
+      take: 200,
     }),
   };
 }

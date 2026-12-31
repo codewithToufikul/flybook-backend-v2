@@ -478,7 +478,7 @@ export async function reviewBanner(id: string, status: "APPROVED" | "REJECTED") 
 export async function listShops(district?: string) {
   return {
     shops: await prisma.shop.findMany({
-      where: { deletedAt: null, ...(district ? { district } : {}) },
+      where: { deletedAt: null, status: "APPROVED", ...(district ? { district } : {}) },
       include: { owner: { select: sellerPublic } },
       orderBy: { createdAt: "desc" },
       take: 100,
@@ -518,4 +518,145 @@ export async function addShopProduct(me: AuthUser, shopId: string, input: z.infe
 export async function addShopPost(me: AuthUser, shopId: string, input: z.infer<typeof shopPostSchema>) {
   await assertShopOwner(me, shopId);
   return { shopPost: await prisma.shopPost.create({ data: stripUndefined({ shopId, ...input }) as Prisma.ShopPostUncheckedCreateInput }) };
+}
+
+// ---------- Phase 17 gap fix ----------
+export async function getCategory(id: string) {
+  const category = await prisma.category.findUnique({ where: { id } });
+  if (!category) throw AppError.notFound("Category not found");
+  return { category };
+}
+export async function topRatedProducts() {
+  return {
+    products: await prisma.product.findMany({
+      where: { status: "ACTIVE", deletedAt: null, stock: { gt: 0 }, ratingAvg: { gte: 4.5 } },
+      include: { seller: { select: sellerPublic }, category: true },
+      orderBy: [{ ratingAvg: "desc" }, { ratingCount: "desc" }],
+      take: 20,
+    }),
+  };
+}
+export async function highDiscountProducts() {
+  const products = await prisma.product.findMany({
+    where: { status: "ACTIVE", deletedAt: null, stock: { gt: 0 }, discountPricePoisa: { not: null } },
+    include: { seller: { select: sellerPublic }, category: true },
+    take: 100,
+  });
+  const sorted = products
+    .map((p) => ({ ...p, discountPercent: p.pricePoisa > 0 ? Math.round(((p.pricePoisa - (p.discountPricePoisa ?? p.pricePoisa)) / p.pricePoisa) * 100) : 0 }))
+    .sort((a, b) => b.discountPercent - a.discountPercent)
+    .slice(0, 5);
+  return { products: sorted };
+}
+export async function mostPopularCategories() {
+  const grouped = await prisma.product.groupBy({
+    by: ["categoryId"],
+    where: { status: "ACTIVE", deletedAt: null, categoryId: { not: null } },
+    _count: { _all: true },
+    _sum: { soldCount: true },
+    orderBy: { _sum: { soldCount: "desc" } },
+    take: 10,
+  });
+  const categories = await prisma.category.findMany({
+    where: { id: { in: grouped.map((g) => g.categoryId as string) } },
+  });
+  return {
+    categories: grouped.map((g) => ({
+      category: categories.find((c) => c.id === g.categoryId) ?? null,
+      productCount: g._count._all,
+      soldCount: g._sum.soldCount ?? 0,
+    })),
+  };
+}
+export async function adminProducts() {
+  return {
+    products: await prisma.product.findMany({
+      include: { seller: { select: sellerPublic }, category: true },
+      orderBy: { createdAt: "desc" },
+      take: 200,
+    }),
+  };
+}
+export async function listProductReviews(productId: string) {
+  return {
+    reviews: await prisma.productReview.findMany({
+      where: { productId },
+      include: { user: { select: sellerPublic } },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    }),
+  };
+}
+export async function sellerCheck(userId: string) {
+  const profile = await prisma.sellerProfile.findUnique({ where: { userId } });
+  return {
+    isSeller: profile?.status === "APPROVED",
+    status: profile?.status ?? null,
+    businessName: profile?.businessName ?? null,
+  };
+}
+export async function sellerEarnings(me: AuthUser) {
+  const items = await prisma.orderItem.findMany({
+    where: { sellerId: me.id, status: "DELIVERED" },
+    take: 200,
+  });
+  const totalEarnedPoisa = items.reduce((sum, item) => sum + item.pricePoisa * item.quantity, 0);
+  const wallet = await prisma.wallet.findUnique({ where: { userId: me.id } });
+  return {
+    totalEarnedPoisa,
+    deliveredItems: items.length,
+    cashBalancePoisa: wallet?.cashBalancePoisa ?? 0,
+    heldCashPoisa: wallet?.heldCashPoisa ?? 0,
+    items,
+  };
+}
+export async function myBanners(me: AuthUser) {
+  return { banners: await prisma.banner.findMany({ where: { userId: me.id }, orderBy: { createdAt: "desc" } }) };
+}
+export async function updateMyBanner(me: AuthUser, id: string, input: Partial<z.infer<typeof bannerSchema>>) {
+  const banner = await prisma.banner.findUnique({ where: { id } });
+  if (!banner || banner.userId !== me.id) throw AppError.notFound("Banner not found");
+  if (banner.status === "APPROVED") throw AppError.conflict("Approved banner edit করা যাবে না");
+  return { banner: await prisma.banner.update({ where: { id }, data: { ...stripUndefined(input), status: "PENDING" } as Prisma.BannerUncheckedUpdateInput }) };
+}
+export async function deleteMyBanner(me: AuthUser, id: string) {
+  const banner = await prisma.banner.findUnique({ where: { id } });
+  if (!banner || banner.userId !== me.id) throw AppError.notFound("Banner not found");
+  if (banner.status === "APPROVED") throw AppError.conflict("Approved banner delete করা যাবে না");
+  await prisma.banner.delete({ where: { id } });
+  return { deleted: true };
+}
+export async function listPendingShops() {
+  return {
+    shops: await prisma.shop.findMany({
+      where: { deletedAt: null, status: "PENDING" },
+      include: { owner: { select: sellerPublic } },
+      orderBy: { createdAt: "desc" },
+    }),
+  };
+}
+export async function reviewShop(id: string, status: "APPROVED" | "REJECTED" | "SUSPENDED") {
+  return { shop: await prisma.shop.update({ where: { id }, data: { status } }) };
+}
+export async function shopPostFeed() {
+  return {
+    posts: await prisma.shopPost.findMany({
+      where: { shop: { status: "APPROVED", deletedAt: null } },
+      include: { shop: { select: { id: true, name: true, logoUrl: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    }),
+  };
+}
+export async function deleteShopProduct(me: AuthUser, shopId: string, productId: string) {
+  await assertShopOwner(me, shopId);
+  const result = await prisma.shopProduct.deleteMany({ where: { id: productId, shopId } });
+  if (result.count === 0) throw AppError.notFound("Shop product not found");
+  return { deleted: true };
+}
+export async function deleteShopPost(me: AuthUser, shopId: string, postId: string) {
+  await assertShopOwner(me, shopId);
+  const result = await prisma.shopPost.deleteMany({ where: { id: postId, shopId } });
+  if (result.count === 0) throw AppError.notFound("Shop post not found");
+  return { deleted: true };
 }

@@ -180,5 +180,53 @@ export function createMarketplaceRouter(): Router {
     try { sendSuccess(res, await svc.addShopPost(getAuthUser(req), getRequiredParam(req, "id"), req.body), 201); } catch (e) { next(e); }
   });
 
+  router.get("/categories/:id", async (req, res, next) => {
+    try { sendSuccess(res, await svc.getCategory(getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.get("/products/top-rated", async (_req, res, next) => {
+    try { sendSuccess(res, await svc.topRatedProducts()); } catch (e) { next(e); }
+  });
+  router.get("/products/high-discounts", async (_req, res, next) => {
+    try { sendSuccess(res, await svc.highDiscountProducts()); } catch (e) { next(e); }
+  });
+  router.get("/categories/popular", async (_req, res, next) => {
+    try { sendSuccess(res, await svc.mostPopularCategories()); } catch (e) { next(e); }
+  });
+  router.get("/admin/products", manage, async (_req, res, next) => {
+    try { sendSuccess(res, await svc.adminProducts()); } catch (e) { next(e); }
+  });
+  router.get("/products/:id/reviews", async (req, res, next) => {
+    try { sendSuccess(res, await svc.listProductReviews(getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.get("/sellers/check/:userId", async (req, res, next) => {
+    try { sendSuccess(res, await svc.sellerCheck(getRequiredParam(req, "userId"))); } catch (e) { next(e); }
+  });
+  router.get("/seller/earnings", async (req, res, next) => {
+    try { sendSuccess(res, await svc.sellerEarnings(getAuthUser(req))); } catch (e) { next(e); }
+  });
+  router.get("/banners/mine", async (req, res, next) => {
+    try { sendSuccess(res, await svc.myBanners(getAuthUser(req))); } catch (e) { next(e); }
+  });
+  router.patch("/banners/:id", validate({ body: bannerSchema.partial() }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.updateMyBanner(getAuthUser(req), getRequiredParam(req, "id"), req.body)); } catch (e) { next(e); }
+  });
+  router.delete("/banners/:id", async (req, res, next) => {
+    try { sendSuccess(res, await svc.deleteMyBanner(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.get("/admin/shops/pending", manage, async (_req, res, next) => {
+    try { sendSuccess(res, await svc.listPendingShops()); } catch (e) { next(e); }
+  });
+  router.patch("/admin/shops/:id", manage, validate({ body: z.object({ status: z.enum(["APPROVED", "REJECTED", "SUSPENDED"]) }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.reviewShop(getRequiredParam(req, "id"), req.body.status)); } catch (e) { next(e); }
+  });
+  router.get("/shops/posts/feed", async (_req, res, next) => {
+    try { sendSuccess(res, await svc.shopPostFeed()); } catch (e) { next(e); }
+  });
+  router.delete("/shops/:id/products/:productId", async (req, res, next) => {
+    try { sendSuccess(res, await svc.deleteShopProduct(getAuthUser(req), getRequiredParam(req, "id"), getRequiredParam(req, "productId"))); } catch (e) { next(e); }
+  });
+  router.delete("/shops/:id/posts/:postId", async (req, res, next) => {
+    try { sendSuccess(res, await svc.deleteShopPost(getAuthUser(req), getRequiredParam(req, "id"), getRequiredParam(req, "postId"))); } catch (e) { next(e); }
+  });
   return router;
 }

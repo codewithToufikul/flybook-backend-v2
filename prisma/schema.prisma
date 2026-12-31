@@ -941,6 +941,7 @@ model Shop {
   address String?
   phone String?
   isVerified Boolean @default(false) @map("is_verified")
+  status ApprovalStatus @default(PENDING)
   deletedAt DateTime? @map("deleted_at")
   createdAt DateTime @default(now()) @map("created_at")
   products ShopProduct[]
@@ -1351,6 +1352,7 @@ model Project {
   category        String?
   skills          String[]      @default([])
   budgetPoisa     Int           @map("budget_poisa")
+  budgetType      String        @default("FIXED") @map("budget_type")
   deadline        DateTime?
   status          ProjectStatus @default(OPEN)
   freelancerId    String?       @map("freelancer_id")
@@ -1373,6 +1375,7 @@ model Proposal {
   freelancer      User           @relation(fields: [freelancerId], references: [id], onDelete: Cascade)
   coverLetter     String         @map("cover_letter")
   proposedPricePoisa Int         @map("proposed_price_poisa")
+  hourlyRatePoisa Int?          @map("hourly_rate_poisa")
   deliveryDays    Int            @map("delivery_days")
   status          ProposalStatus @default(PENDING)
   createdAt       DateTime       @default(now()) @map("created_at")

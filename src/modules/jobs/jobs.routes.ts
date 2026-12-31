@@ -120,5 +120,17 @@ export function createJobsRouter(): Router {
     try { sendSuccess(res, { released: await svc.autoReleaseExpired() }); } catch (e) { next(e); }
   });
 
+  router.post("/proposals/:id/reject", async (req, res, next) => {
+    try { sendSuccess(res, await svc.rejectProposal(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.get("/employer/jobs", async (req, res, next) => {
+    try { sendSuccess(res, await svc.myJobs(getAuthUser(req))); } catch (e) { next(e); }
+  });
+  router.get("/admin/referrals/history", manage, async (_req, res, next) => {
+    try { sendSuccess(res, await svc.adminReferralHistory()); } catch (e) { next(e); }
+  });
+  router.get("/admin/transfers", manage, async (_req, res, next) => {
+    try { sendSuccess(res, await svc.adminTransferHistory()); } catch (e) { next(e); }
+  });
   return router;
 }
