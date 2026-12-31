@@ -41,7 +41,10 @@ export const examSchema = z.object({
 export const attemptSchema = z.object({
   answers: z.array(z.object({
     questionIndex: z.number().int().min(0),
-    answer: z.number().int().min(0),
+    answer: z.number().int().min(0).optional(),
+    text: z.string().max(20000).optional(),
+    audioUrl: z.string().url().max(500).optional(),
+    videoUrl: z.string().url().max(500).optional(),
   })).max(200),
 });
 

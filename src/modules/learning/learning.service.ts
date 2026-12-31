@@ -148,12 +148,12 @@ export async function getExam(me: AuthUser, examId: string) {
   };
 }
 
-export async function attemptExam(me: AuthUser, examId: string, answers: { questionIndex: number; answer: number }[]) {
+export async function attemptExam(me: AuthUser, examId: string, answers: { questionIndex: number; answer?: number; text?: string; audioUrl?: string; videoUrl?: string }[]) {
   const exam = await prisma.exam.findUnique({ where: { id: examId } });
   if (!exam) throw AppError.notFound("Exam not found");
   await assertEnrolled(me, exam.courseId);
   if (exam.type === "QUIZ") {
-    const score = gradeQuiz(exam.questions as unknown as QuizQuestion[], answers);
+    const score = gradeQuiz(exam.questions as unknown as QuizQuestion[], answers.map((a) => ({ questionIndex: a.questionIndex, answer: a.answer ?? -1 })));
     const attempt = await prisma.examAttempt.create({
       data: { examId, userId: me.id, answers, score, passed: score >= exam.passingScore, graded: true },
     });
@@ -170,7 +170,10 @@ export async function courseAttempts(me: AuthUser, courseId: string) {
   return {
     attempts: await prisma.examAttempt.findMany({
       where: { exam: { courseId } },
-      include: { exam: { select: { id: true, title: true } } },
+      include: {
+        exam: { select: { id: true, title: true } },
+        user: { select: { id: true, name: true, username: true, avatarUrl: true } },
+      },
       orderBy: { createdAt: "desc" },
       take: 200,
     }),
@@ -236,4 +239,112 @@ export async function addThesis(input: z.infer<typeof thesisSchema>) {
 export async function deleteThesis(id: string) {
   await prisma.thesis.delete({ where: { id } });
   return { deleted: true };
+}
+
+export async function enrollUser(me: AuthUser, courseId: string, userId: string) {
+  await assertCourseManager(me, courseId);
+  const enrollment = await prisma.enrollment.upsert({
+    where: { courseId_userId: { courseId, userId } },
+    create: { courseId, userId },
+    update: {},
+  });
+  return { enrollment };
+}
+
+export async function courseStudents(me: AuthUser, courseId: string) {
+  await assertCourseManager(me, courseId);
+  const enrollments = await prisma.enrollment.findMany({
+    where: { courseId },
+    include: { user: { select: { id: true, name: true, username: true, avatarUrl: true } } },
+    orderBy: { createdAt: "desc" },
+    take: 200,
+  });
+  return { students: enrollments.map((e) => ({ ...e.user, enrolledAt: e.createdAt })) };
+}
+
+export async function studentDashboard(me: AuthUser, courseId: string, userId: string) {
+  await assertCourseManager(me, courseId);
+  const [totalLessons, completed, attempts, certificate] = await Promise.all([
+    prisma.lesson.count({ where: { chapter: { courseId } } }),
+    prisma.lessonProgress.count({ where: { userId, lesson: { chapter: { courseId } } } }),
+    prisma.examAttempt.findMany({
+      where: { userId, exam: { courseId } },
+      include: { exam: { select: { id: true, title: true } } },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.certificate.findUnique({ where: { courseId_userId: { courseId, userId } } }),
+  ]);
+  return { totalLessons, completedLessons: completed, attempts, certificate };
+}
+
+export async function updateChapter(me: AuthUser, chapterId: string, input: Partial<z.infer<typeof chapterSchema>>) {
+  const chapter = await prisma.chapter.findUnique({ where: { id: chapterId } });
+  if (!chapter) throw AppError.notFound("Chapter not found");
+  await assertCourseManager(me, chapter.courseId);
+  return { chapter: await prisma.chapter.update({ where: { id: chapterId }, data: stripUndefined(input) }) };
+}
+export async function deleteChapter(me: AuthUser, chapterId: string) {
+  const chapter = await prisma.chapter.findUnique({ where: { id: chapterId } });
+  if (!chapter) throw AppError.notFound("Chapter not found");
+  await assertCourseManager(me, chapter.courseId);
+  await prisma.chapter.delete({ where: { id: chapterId } });
+  return { deleted: true };
+}
+export async function updateLesson(me: AuthUser, lessonId: string, input: Partial<z.infer<typeof lessonSchema>>) {
+  const lesson = await prisma.lesson.findUnique({ where: { id: lessonId }, include: { chapter: true } });
+  if (!lesson) throw AppError.notFound("Lesson not found");
+  await assertCourseManager(me, lesson.chapter.courseId);
+  return { lesson: await prisma.lesson.update({ where: { id: lessonId }, data: stripUndefined(input) }) };
+}
+export async function deleteLesson(me: AuthUser, lessonId: string) {
+  const lesson = await prisma.lesson.findUnique({ where: { id: lessonId }, include: { chapter: true } });
+  if (!lesson) throw AppError.notFound("Lesson not found");
+  await assertCourseManager(me, lesson.chapter.courseId);
+  await prisma.lesson.delete({ where: { id: lessonId } });
+  return { deleted: true };
+}
+export async function updateExam(me: AuthUser, examId: string, input: Partial<z.infer<typeof examSchema>>) {
+  const exam = await prisma.exam.findUnique({ where: { id: examId } });
+  if (!exam) throw AppError.notFound("Exam not found");
+  await assertCourseManager(me, exam.courseId);
+  return { exam: await prisma.exam.update({ where: { id: examId }, data: stripUndefined(input) as never }) };
+}
+export async function deleteExam(me: AuthUser, examId: string) {
+  const exam = await prisma.exam.findUnique({ where: { id: examId } });
+  if (!exam) throw AppError.notFound("Exam not found");
+  await assertCourseManager(me, exam.courseId);
+  await prisma.exam.delete({ where: { id: examId } });
+  return { deleted: true };
+}
+
+export async function myCourses(me: AuthUser) {
+  const [owned, enrolled] = await Promise.all([
+    prisma.course.findMany({ where: { ownerId: me.id, deletedAt: null }, orderBy: { createdAt: "desc" } }),
+    prisma.enrollment.findMany({
+      where: { userId: me.id },
+      include: { course: true },
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
+  return { owned, enrolled: enrolled.map((e) => e.course) };
+}
+
+export async function myCertificates(me: AuthUser) {
+  return {
+    certificates: await prisma.certificate.findMany({
+      where: { userId: me.id },
+      include: { course: { select: { id: true, title: true } } },
+      orderBy: { issuedAt: "desc" },
+    }),
+  };
+}
+
+export async function updateNote(me: AuthUser, id: string, content: string) {
+  const result = await prisma.note.updateMany({ where: { id, userId: me.id }, data: { content } });
+  if (result.count === 0) throw AppError.notFound("Note not found");
+  return { note: await prisma.note.findUnique({ where: { id } }) };
+}
+
+export async function updateThesis(id: string, input: Partial<z.infer<typeof thesisSchema>>) {
+  return { thesis: await prisma.thesis.update({ where: { id }, data: stripUndefined(input) }) };
 }

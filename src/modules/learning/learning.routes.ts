@@ -96,5 +96,44 @@ export function createLearningRouter(): Router {
     try { sendSuccess(res, await svc.deleteThesis(getRequiredParam(req, "id"))); } catch (e) { next(e); }
   });
 
+  router.post("/courses/:id/enroll-user", validate({ body: z.object({ userId: z.string().min(1) }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.enrollUser(getAuthUser(req), getRequiredParam(req, "id"), req.body.userId), 201); } catch (e) { next(e); }
+  });
+  router.get("/courses/:id/students", async (req, res, next) => {
+    try { sendSuccess(res, await svc.courseStudents(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.get("/courses/:id/students/:userId/dashboard", async (req, res, next) => {
+    try { sendSuccess(res, await svc.studentDashboard(getAuthUser(req), getRequiredParam(req, "id"), getRequiredParam(req, "userId"))); } catch (e) { next(e); }
+  });
+  router.patch("/chapters/:id", validate({ body: chapterSchema.partial() }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.updateChapter(getAuthUser(req), getRequiredParam(req, "id"), req.body)); } catch (e) { next(e); }
+  });
+  router.delete("/chapters/:id", async (req, res, next) => {
+    try { sendSuccess(res, await svc.deleteChapter(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.patch("/lessons/:id", validate({ body: lessonSchema.partial() }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.updateLesson(getAuthUser(req), getRequiredParam(req, "id"), req.body)); } catch (e) { next(e); }
+  });
+  router.delete("/lessons/:id", async (req, res, next) => {
+    try { sendSuccess(res, await svc.deleteLesson(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.patch("/exams/:id", validate({ body: examSchema.partial() }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.updateExam(getAuthUser(req), getRequiredParam(req, "id"), req.body)); } catch (e) { next(e); }
+  });
+  router.delete("/exams/:id", async (req, res, next) => {
+    try { sendSuccess(res, await svc.deleteExam(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.get("/my-courses", async (req, res, next) => {
+    try { sendSuccess(res, await svc.myCourses(getAuthUser(req))); } catch (e) { next(e); }
+  });
+  router.get("/my-certificates", async (req, res, next) => {
+    try { sendSuccess(res, await svc.myCertificates(getAuthUser(req))); } catch (e) { next(e); }
+  });
+  router.patch("/notes/:id", validate({ body: noteSchema }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.updateNote(getAuthUser(req), getRequiredParam(req, "id"), req.body.content)); } catch (e) { next(e); }
+  });
+  router.patch("/admin/thesis/:id", requireRole("ADMIN", "SUPER_ADMIN"), validate({ body: thesisSchema.partial() }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.updateThesis(getRequiredParam(req, "id"), req.body)); } catch (e) { next(e); }
+  });
   return router;
 }

@@ -111,6 +111,7 @@ model User {
   bookRequests      BookRequest[]
   courses           Course[]
   enrollments       Enrollment[]
+  examAttempts      ExamAttempt[]
   notes             Note[]
   employerProfile   EmployerProfile?
   jobs              Job[]
@@ -1206,6 +1207,7 @@ model ExamAttempt {
   examId    String   @map("exam_id")
   exam      Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
   userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   answers   Json
   score     Int?
   passed    Boolean?

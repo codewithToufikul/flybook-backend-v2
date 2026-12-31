@@ -87,5 +87,20 @@ export function createBooksRouter(): Router {
     try { sendSuccess(res, await svc.deletePdfBook(getRequiredParam(req, "id"))); } catch (e) { next(e); }
   });
 
+  router.post("/books/:id/return-reject", async (req, res, next) => {
+    try { sendSuccess(res, await svc.rejectReturn(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.get("/books/my-requests", async (req, res, next) => {
+    try { sendSuccess(res, await svc.myBookRequests(getAuthUser(req))); } catch (e) { next(e); }
+  });
+  router.get("/books/borrowed", async (req, res, next) => {
+    try { sendSuccess(res, await svc.borrowedBooks(getAuthUser(req))); } catch (e) { next(e); }
+  });
+  router.get("/books/defaulters", async (req, res, next) => {
+    try { sendSuccess(res, await svc.defaulters(getAuthUser(req))); } catch (e) { next(e); }
+  });
+  router.patch("/books/:id", validate({ body: bookSchema.partial() }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.updateBook(getAuthUser(req), getRequiredParam(req, "id"), req.body)); } catch (e) { next(e); }
+  });
   return router;
 }

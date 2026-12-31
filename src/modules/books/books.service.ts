@@ -185,12 +185,76 @@ export async function acceptReturn(me: AuthUser, bookId: string) {
 }
 
 export async function bookJourney(bookId: string) {
+  const transfers = await prisma.bookTransfer.findMany({
+    where: { bookId },
+    orderBy: { createdAt: "asc" },
+  });
+  const userIds = [...new Set(transfers.flatMap((t) => [t.fromUserId, t.toUserId]))];
+  const users = await prisma.user.findMany({
+    where: { id: { in: userIds } },
+    select: { id: true, name: true, username: true, avatarUrl: true },
+  });
+  const byId = new Map(users.map((u) => [u.id, u]));
   return {
-    transfers: await prisma.bookTransfer.findMany({
-      where: { bookId },
-      orderBy: { createdAt: "asc" },
+    transfers: transfers.map((t) => ({
+      ...t,
+      fromUser: byId.get(t.fromUserId) ?? null,
+      toUser: byId.get(t.toUserId) ?? null,
+    })),
+  };
+}
+
+export async function rejectReturn(me: AuthUser, bookId: string) {
+  const book = await prisma.book.findFirst({ where: { id: bookId, deletedAt: null } });
+  if (!book) throw AppError.notFound("Book not found");
+  if (book.ownerId !== me.id) throw AppError.forbidden("Not your book");
+  const updated = await prisma.bookRequest.updateMany({
+    where: { bookId, status: "RETURN_REQUESTED" },
+    data: { status: "ACCEPTED" },
+  });
+  if (updated.count === 0) throw AppError.conflict("কোনো return request নেই");
+  return { rejected: true };
+}
+
+export async function myBookRequests(me: AuthUser) {
+  return {
+    requests: await prisma.bookRequest.findMany({
+      where: { requesterId: me.id },
+      include: { book: { select: { id: true, title: true, type: true, status: true } } },
+      orderBy: { createdAt: "desc" },
     }),
   };
+}
+
+export async function borrowedBooks(me: AuthUser) {
+  return {
+    books: await prisma.book.findMany({
+      where: { currentHolderId: me.id, deletedAt: null },
+      orderBy: { updatedAt: "desc" },
+    }),
+  };
+}
+
+export async function updateBook(me: AuthUser, id: string, input: Partial<z.infer<typeof bookSchema>>) {
+  const book = await prisma.book.findFirst({ where: { id, deletedAt: null } });
+  if (!book) throw AppError.notFound("Book not found");
+  if (book.ownerId !== me.id) throw AppError.forbidden("Not your book");
+  return { book: await prisma.book.update({ where: { id }, data: stripUndefined(input) as never }) };
+}
+
+export async function defaulters(me: AuthUser) {
+  // শুধু নিজের বইয়ের দেরি করা borrower — public তালিকা নয়
+  const transfers = await prisma.bookTransfer.findMany({
+    where: { returnedAt: null, dueAt: { lt: new Date() }, book: { ownerId: me.id } },
+    include: { book: { select: { id: true, title: true } } },
+    orderBy: { dueAt: "asc" },
+  });
+  const users = await prisma.user.findMany({
+    where: { id: { in: transfers.map((t) => t.toUserId) } },
+    select: { id: true, name: true, username: true, avatarUrl: true },
+  });
+  const byId = new Map(users.map((u) => [u.id, u]));
+  return { defaulters: transfers.map((t) => ({ ...t, borrower: byId.get(t.toUserId) ?? null })) };
 }
 
 // ---------- PDF books ----------
