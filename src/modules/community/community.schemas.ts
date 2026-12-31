@@ -21,6 +21,7 @@ const communityPostBase = z.object({
   media: z.array(z.url()).max(10).optional(),
   visibility: z.enum(["PUBLIC", "MEMBERS"]).default("PUBLIC"),
   accessCode: z.string().min(4).max(64).optional(),
+  courseId: z.string().min(1).optional(),
 });
 export const createCommunityPostSchema = communityPostBase.refine(
   (v) => Boolean(v.title || v.content || v.media?.length),

@@ -210,5 +210,24 @@ export function createHospitalRouter(): Router {
   router.post("/vault/reports/:id/respond", validate({ body: z.object({ accept: z.boolean() }) }), async (req, res, next) => {
     try { sendSuccess(res, await svc.respondVaultReport(getAuthUser(req), getRequiredParam(req, "id"), req.body.accept)); } catch (e) { next(e); }
   });
+  router.get("/prescriptions/patient/:patientId", async (req, res, next) => {
+    try { sendSuccess(res, await svc.doctorPatientPrescriptions(getAuthUser(req), getRequiredParam(req, "patientId"))); } catch (e) { next(e); }
+  });
+  router.get("/hospital-tickets/:id/print", async (req, res, next) => {
+    try {
+      const { html } = await svc.ticketPrintable(getAuthUser(req), getRequiredParam(req, "id"));
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.send(html);
+    } catch (e) { next(e); }
+  });
+  router.post("/organizations/:id/events/:eventId/transfer", validate({ body: z.object({ toOrgId: z.string().min(1) }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.requestEventTransfer(getAuthUser(req), getRequiredParam(req, "id"), getRequiredParam(req, "eventId"), req.body.toOrgId), 201); } catch (e) { next(e); }
+  });
+  router.get("/admin/event-transfers", manage, async (_req, res, next) => {
+    try { sendSuccess(res, await svc.listEventTransfers()); } catch (e) { next(e); }
+  });
+  router.patch("/admin/event-transfers/:id", manage, validate({ body: z.object({ approve: z.boolean() }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.reviewEventTransfer(getRequiredParam(req, "id"), req.body.approve)); } catch (e) { next(e); }
+  });
   return router;
 }

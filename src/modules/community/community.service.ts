@@ -289,3 +289,34 @@ export async function listCommunityPostLikes(me: AuthUser, postId: string) {
   });
   return { users: likes.map((l) => l.user) };
 }
+
+export async function communityPostCourse(me: AuthUser, postId: string) {
+  const post = await getPostOr404(postId);
+  if (!post.courseId) throw AppError.notFound("এই post-এর সঙ্গে course নেই");
+  const course = await prisma.course.findFirst({
+    where: { id: post.courseId, deletedAt: null },
+    include: {
+      chapters: { include: { lessons: { orderBy: { sortOrder: "asc" } } }, orderBy: { sortOrder: "asc" } },
+      exams: { select: { id: true, title: true, type: true, passingScore: true } },
+    },
+  });
+  if (!course) throw AppError.notFound("Course not found");
+  const enrolled = await prisma.enrollment.findUnique({
+    where: { courseId_userId: { courseId: course.id, userId: me.id } },
+  });
+  return { course: { ...course, enrolled: Boolean(enrolled) } };
+}
+
+export async function adminCommunities() {
+  const communities = await prisma.community.findMany({
+    orderBy: { createdAt: "desc" },
+    take: 200,
+  });
+  return {
+    communities: await Promise.all(communities.map(async (community) => ({
+      ...community,
+      memberCount: await prisma.communityMember.count({ where: { communityId: community.id } }),
+      postCount: await prisma.communityPost.count({ where: { communityId: community.id, deletedAt: null } }),
+    }))),
+  };
+}

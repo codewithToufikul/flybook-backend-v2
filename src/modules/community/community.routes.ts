@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { validate } from "../../shared/middleware/validate";
+import { requirePermission } from "../../shared/auth/permissions";
 import { requireAuth, getAuthUser } from "../../shared/auth/auth-middleware";
 import { sendSuccess } from "../../shared/utils/response";
 import { getRequiredParam } from "../../shared/utils/params";
@@ -63,6 +64,12 @@ export function createCommunityRouter(): Router {
   });
   router.get("/community-posts/:id/likes", async (req, res, next) => {
     try { sendSuccess(res, await svc.listCommunityPostLikes(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.get("/community-posts/:id/course", async (req, res, next) => {
+    try { sendSuccess(res, await svc.communityPostCourse(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.get("/admin/communities", requirePermission("communities.moderate"), async (_req, res, next) => {
+    try { sendSuccess(res, await svc.adminCommunities()); } catch (e) { next(e); }
   });
   return router;
 }

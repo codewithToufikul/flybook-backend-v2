@@ -27,6 +27,7 @@ import { createUploadRouter } from "./modules/upload/upload.routes";
 import { createLearningRouter } from "./modules/learning/learning.routes";
 import { createJobsRouter } from "./modules/jobs/jobs.routes";
 import { createHospitalRouter } from "./modules/hospital/hospital.routes";
+import { createAiRouter } from "./modules/ai/ai.routes";
 import { createLegacyRouter } from "./modules/legacy/legacy.routes";
 import type { HealthCheckers } from "./modules/health/health.service";
 import { sendSuccess } from "./shared/utils/response";
@@ -67,7 +68,7 @@ export function createApp(options: AppOptions = {}): Express {
   app.use("/api", apiRateLimit);
 
   app.get("/", (_req, res) => {
-    sendSuccess(res, { name: "flybook-backend-v2", version: "0.1.0", phase: 20 });
+    sendSuccess(res, { name: "flybook-backend-v2", version: "0.1.0", phase: 21 });
   });
   app.use("/api/v2/health", createHealthRouter(options.healthCheckers));
 
@@ -90,6 +91,7 @@ export function createApp(options: AppOptions = {}): Express {
   app.use("/api/v2", createLearningRouter());
   app.use("/api/v2", createJobsRouter());
   app.use("/api/v2", createHospitalRouter());
+  app.use("/api/v2", createAiRouter());
   app.use(createLegacyRouter());
   // পরের phase: wallet, marketplace ...
 

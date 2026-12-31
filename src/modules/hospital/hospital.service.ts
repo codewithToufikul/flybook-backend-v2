@@ -483,3 +483,65 @@ export async function respondVaultReport(me: AuthUser, reportId: string, accept:
   }
   return { report: updated };
 }
+
+export async function doctorPatientPrescriptions(me: AuthUser, patientId: string) {
+  const profile = await prisma.professionalProfile.findUnique({ where: { userId: me.id } });
+  if (!profile || profile.status !== "APPROVED") throw AppError.forbidden("Approved professional account required");
+  const appointment = await prisma.appointment.findFirst({
+    where: { professionalId: profile.id, userId: patientId, status: "APPROVED" },
+  });
+  if (!appointment) throw AppError.forbidden("Patient-এর approved appointment নেই");
+  return {
+    prescriptions: await prisma.prescription.findMany({
+      where: { userId: patientId },
+      orderBy: { createdAt: "desc" },
+    }),
+  };
+}
+
+export async function ticketPrintable(me: AuthUser, id: string) {
+  const { ticket } = await getTicket(me, id);
+  const taka = (poisa: number) => (poisa / 100).toFixed(2);
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>FlyBook Hospital Ticket</title>
+<style>body{font-family:sans-serif;max-width:480px;margin:40px auto;padding:24px;border:2px solid #1450B4;border-radius:12px}h1{color:#1450B4;font-size:22px}.row{display:flex;justify-content:space-between;margin:8px 0}.qr{font-size:28px;letter-spacing:2px;text-align:center;margin:16px 0;font-weight:bold}</style></head>
+<body><h1>FlyBook Hospital Ticket</h1>
+<div class="qr">${ticket.ticketNumber}</div>
+<div class="row"><span>Hospital</span><b>${ticket.hospitalName}</b></div>
+<div class="row"><span>Doctor</span><b>${ticket.doctorName}</b></div>
+<div class="row"><span>Date</span><b>${ticket.appointmentDate}</b></div>
+<div class="row"><span>Fee</span><b>${taka(ticket.feePoisa)} BDT</b></div>
+<div class="row"><span>Discount (${ticket.discountPercent}%)</span><b>-${taka(ticket.discountPoisa)} BDT</b></div>
+<div class="row"><span>Payable</span><b>${taka(ticket.payablePoisa)} BDT</b></div>
+<div class="row"><span>Status</span><b>${ticket.status}</b></div>
+<p style="text-align:center;color:#555">Hospital-এ এই ticket number/QR দেখাও</p>
+</body></html>`;
+  return { html, ticketNumber: ticket.ticketNumber };
+}
+
+export async function requestEventTransfer(me: AuthUser, orgId: string, eventId: string, toOrgId: string) {
+  await assertOrgOwner(me, orgId);
+  const event = await prisma.orgEvent.findFirst({ where: { id: eventId, organizationId: orgId } });
+  if (!event) throw AppError.notFound("Event not found");
+  const target = await prisma.organization.findUnique({ where: { id: toOrgId } });
+  if (!target) throw AppError.notFound("Target organization not found");
+  const transfer = await prisma.eventTransfer.create({
+    data: { eventId, fromOrgId: orgId, toOrgId, requestedById: me.id },
+  });
+  return { transfer };
+}
+export async function listEventTransfers() {
+  return { transfers: await prisma.eventTransfer.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "desc" } }) };
+}
+export async function reviewEventTransfer(transferId: string, approve: boolean) {
+  const transfer = await prisma.eventTransfer.findUnique({ where: { id: transferId } });
+  if (!transfer || transfer.status !== "PENDING") throw AppError.notFound("Transfer request not found");
+  if (approve) {
+    await prisma.$transaction([
+      prisma.orgEvent.update({ where: { id: transfer.eventId }, data: { organizationId: transfer.toOrgId } }),
+      prisma.eventTransfer.update({ where: { id: transferId }, data: { status: "APPROVED" } }),
+    ]);
+  } else {
+    await prisma.eventTransfer.update({ where: { id: transferId }, data: { status: "REJECTED" } });
+  }
+  return { transfer: await prisma.eventTransfer.findUnique({ where: { id: transferId } }) };
+}

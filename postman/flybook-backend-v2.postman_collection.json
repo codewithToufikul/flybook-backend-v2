@@ -5786,6 +5786,141 @@
           }
         }
       ]
+    },
+    {
+      "name": "Phase 21 — Course link/Translate/AI/Ticket",
+      "item": [
+        {
+          "name": "Translate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/translate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "translate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"\\u0986\\u09ae\\u09bf \\u09ad\\u09be\\u09b2\\u09cb \\u0986\\u099b\\u09bf\",\n  \"sourceLang\": \"bn\",\n  \"targetLang\": \"en\"\n}"
+            }
+          }
+        },
+        {
+          "name": "AI chat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/ai/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "ai",
+                "chat"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"FlyBook \\u0995\\u09c0?\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Community post course",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/community-posts/{{communityPostId}}/course",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "community-posts",
+                "{{communityPostId}}",
+                "course"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Result sheet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/courses/{{courseId}}/result-sheet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "courses",
+                "{{courseId}}",
+                "result-sheet"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ticket print",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/hospital-tickets/{{ticketId}}/print",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "hospital-tickets",
+                "{{ticketId}}",
+                "print"
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }

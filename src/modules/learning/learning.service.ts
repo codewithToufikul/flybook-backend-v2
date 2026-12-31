@@ -348,3 +348,46 @@ export async function updateNote(me: AuthUser, id: string, content: string) {
 export async function updateThesis(id: string, input: Partial<z.infer<typeof thesisSchema>>) {
   return { thesis: await prisma.thesis.update({ where: { id }, data: stripUndefined(input) }) };
 }
+
+export async function attemptDetail(me: AuthUser, attemptId: string) {
+  const attempt = await prisma.examAttempt.findUnique({
+    where: { id: attemptId },
+    include: { exam: { select: { id: true, title: true, courseId: true, passingScore: true } } },
+  });
+  if (!attempt) throw AppError.notFound("Attempt not found");
+  if (attempt.userId !== me.id) await assertCourseManager(me, attempt.exam.courseId);
+  return { attempt };
+}
+
+export async function resultSheet(me: AuthUser, courseId: string, userId?: string) {
+  const targetId = userId ?? me.id;
+  if (targetId !== me.id) await assertCourseManager(me, courseId);
+  const course = await prisma.course.findUnique({ where: { id: courseId }, select: { id: true, title: true } });
+  if (!course) throw AppError.notFound("Course not found");
+  const [student, totalLessons, completed, attempts, certificate] = await Promise.all([
+    prisma.user.findUnique({ where: { id: targetId }, select: { id: true, name: true, username: true } }),
+    prisma.lesson.count({ where: { chapter: { courseId } } }),
+    prisma.lessonProgress.count({ where: { userId: targetId, lesson: { chapter: { courseId } } } }),
+    prisma.examAttempt.findMany({
+      where: { userId: targetId, exam: { courseId } },
+      include: { exam: { select: { id: true, title: true, passingScore: true } } },
+      orderBy: { createdAt: "asc" },
+    }),
+    prisma.certificate.findUnique({ where: { courseId_userId: { courseId, userId: targetId } } }),
+  ]);
+  return {
+    resultSheet: {
+      course,
+      student,
+      lessons: { total: totalLessons, completed },
+      exams: attempts.map((attempt) => ({
+        exam: attempt.exam.title,
+        score: attempt.score,
+        passed: attempt.passed,
+        graded: attempt.graded,
+        date: attempt.createdAt,
+      })),
+      certificateIssued: Boolean(certificate),
+    },
+  };
+}

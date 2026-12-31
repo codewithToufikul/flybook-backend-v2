@@ -135,5 +135,17 @@ export function createLearningRouter(): Router {
   router.patch("/admin/thesis/:id", requireRole("ADMIN", "SUPER_ADMIN"), validate({ body: thesisSchema.partial() }), async (req, res, next) => {
     try { sendSuccess(res, await svc.updateThesis(getRequiredParam(req, "id"), req.body)); } catch (e) { next(e); }
   });
+  router.get("/exam-attempts/:id", async (req, res, next) => {
+    try { sendSuccess(res, await svc.attemptDetail(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.get("/courses/:id/result-sheet", validate({ query: z.object({ userId: z.string().optional() }) }), async (req, res, next) => {
+    try {
+      sendSuccess(res, await svc.resultSheet(
+        getAuthUser(req),
+        getRequiredParam(req, "id"),
+        typeof req.query.userId === "string" ? req.query.userId : undefined,
+      ));
+    } catch (e) { next(e); }
+  });
   return router;
 }
