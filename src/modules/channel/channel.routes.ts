@@ -50,5 +50,11 @@ export function createChannelRouter(): Router {
   router.get("/channels/:id/members", async (req, res, next) => {
     try { sendSuccess(res, await svc.listChannelMembers(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
   });
+  router.post("/channels/:id/messages/:messageId/broadcast", async (req, res, next) => {
+    try { sendSuccess(res, await svc.broadcastToFeed(getAuthUser(req), getRequiredParam(req, "id"), getRequiredParam(req, "messageId")), 201); } catch (e) { next(e); }
+  });
+  router.get("/channels/:id/messages/:messageId", async (req, res, next) => {
+    try { sendSuccess(res, await svc.getChannelMessage(getAuthUser(req), getRequiredParam(req, "id"), getRequiredParam(req, "messageId"))); } catch (e) { next(e); }
+  });
   return router;
 }

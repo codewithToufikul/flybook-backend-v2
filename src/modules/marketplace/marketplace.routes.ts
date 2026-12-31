@@ -228,5 +228,14 @@ export function createMarketplaceRouter(): Router {
   router.delete("/shops/:id/posts/:postId", async (req, res, next) => {
     try { sendSuccess(res, await svc.deleteShopPost(getAuthUser(req), getRequiredParam(req, "id"), getRequiredParam(req, "postId"))); } catch (e) { next(e); }
   });
+  router.get("/home-categories", async (_req, res, next) => {
+    try { sendSuccess(res, await svc.homeCategories()); } catch (e) { next(e); }
+  });
+  router.patch("/admin/orders/:id", manage, validate({ body: z.object({
+    status: z.enum(["PENDING", "PROCESSING", "READY_TO_SHIP", "SHIPPED", "DELIVERED", "CANCELLED"]).optional(),
+    paymentStatus: z.enum(["UNPAID", "ADVANCE_PAID", "PAID", "REFUNDED"]).optional(),
+  }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.adminUpdateOrder(getRequiredParam(req, "id"), req.body)); } catch (e) { next(e); }
+  });
   return router;
 }

@@ -81,3 +81,11 @@ export async function deleteArticle(id: string) {
   await prisma.newsArticle.update({ where: { id }, data: { deletedAt: new Date() } });
   return { deleted: true };
 }
+
+export async function bulkCreatePortals(inputs: { name: string; logoUrl?: string; websiteUrl?: string }[]) {
+  const created = [];
+  for (const input of inputs) {
+    created.push(await prisma.newsPortal.create({ data: stripUndefined(input) as never }));
+  }
+  return { portals: created, count: created.length };
+}

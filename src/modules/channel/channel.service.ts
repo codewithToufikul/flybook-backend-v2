@@ -158,3 +158,29 @@ export async function deleteChannelMessage(me: AuthUser, channelId: string, mess
   await prisma.channelMessage.update({ where: { id: messageId }, data: { deletedAt: new Date() } });
   return { deleted: true };
 }
+
+export async function broadcastToFeed(me: AuthUser, channelId: string, messageId: string) {
+  const channel = await getChannelOr404(channelId);
+  if (channel.creatorId !== me.id && !isPlatformAdmin(me)) throw AppError.forbidden("শুধু channel owner broadcast করতে পারে");
+  const message = await prisma.channelMessage.findFirst({ where: { id: messageId, channelId, deletedAt: null } });
+  if (!message) throw AppError.notFound("Message not found");
+  const post = await prisma.post.create({
+    data: {
+      authorId: me.id,
+      kind: "ADMIN",
+      privacy: "PUBLIC",
+      content: message.text ?? channel.name,
+      category: "channel",
+    },
+  });
+  return { post };
+}
+export async function getChannelMessage(me: AuthUser, channelId: string, messageId: string) {
+  await listChannelMessages(me, channelId, 1);
+  const message = await prisma.channelMessage.findFirst({
+    where: { id: messageId, channelId, deletedAt: null },
+    include: { sender: { select: { id: true, name: true, username: true, avatarUrl: true } } },
+  });
+  if (!message) throw AppError.notFound("Message not found");
+  return { message };
+}

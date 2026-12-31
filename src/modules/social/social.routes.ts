@@ -150,5 +150,14 @@ export function createSocialRouter(): Router {
     try { sendSuccess(res, await social.editComment(getAuthUser(req), getRequiredParam(req, "id"), req.body.content)); }
     catch (error) { next(error); }
   });
+  router.get("/posts/kind/:kind", validate({ query: z.object({ category: z.string().max(60).optional() }) }), async (req, res, next) => {
+    try {
+      sendSuccess(res, await social.listPostsByKind(
+        getAuthUser(req),
+        getRequiredParam(req, "kind"),
+        typeof req.query.category === "string" ? req.query.category : undefined,
+      ));
+    } catch (error) { next(error); }
+  });
   return router;
 }

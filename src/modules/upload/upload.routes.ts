@@ -5,7 +5,7 @@ import { validate } from "../../shared/middleware/validate";
 import { requireAuth, getAuthUser } from "../../shared/auth/auth-middleware";
 import { AppError } from "../../shared/errors/AppError";
 import { sendSuccess } from "../../shared/utils/response";
-import { ALLOWED_CONTENT_TYPES, UPLOAD_FOLDERS, buildObjectKey, presignPutUrl } from "./upload.logic";
+import { ALLOWED_CONTENT_TYPES, UPLOAD_FOLDERS, buildObjectKey, presignDeleteUrl, presignPutUrl } from "./upload.logic";
 
 export function createUploadRouter(): Router {
   const router = Router();
@@ -38,6 +38,30 @@ export function createUploadRouter(): Router {
       });
       const publicUrl = `https://${env.AWS_S3_BUCKET_NAME}.s3.${env.AWS_REGION}.amazonaws.com/${key}`;
       sendSuccess(res, { uploadUrl, publicUrl, key, expiresInSeconds: 900 });
+    } catch (e) { next(e); }
+  });
+
+  router.post("/uploads/delete-url", validate({ body: z.object({
+    key: z.string().min(1).max(500),
+  }) }), async (req, res, next) => {
+    try {
+      if (!env.AWS_ACCESS_KEY_ID || !env.AWS_SECRET_ACCESS_KEY || !env.AWS_S3_BUCKET_NAME) {
+        throw new AppError(503, "UPLOAD_NOT_CONFIGURED", "File upload এখনো চালু হয়নি");
+      }
+      const me = getAuthUser(req);
+      // শুধু নিজের folder-এর file delete করা যাবে: folder/userId/...
+      const parts = req.body.key.split("/");
+      if (parts.length !== 3 || parts[1] !== me.id) {
+        throw AppError.forbidden("শুধু নিজের file delete করা যাবে");
+      }
+      const deleteUrl = presignDeleteUrl({
+        bucket: env.AWS_S3_BUCKET_NAME,
+        region: env.AWS_REGION,
+        accessKeyId: env.AWS_ACCESS_KEY_ID,
+        secretAccessKey: env.AWS_SECRET_ACCESS_KEY,
+        key: req.body.key,
+      });
+      sendSuccess(res, { deleteUrl, expiresInSeconds: 900 });
     } catch (e) { next(e); }
   });
 

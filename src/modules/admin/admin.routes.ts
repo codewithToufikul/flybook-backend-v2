@@ -30,5 +30,17 @@ export function createAdminRouter(): Router {
   router.patch("/admin/reports/:id", requirePermission("reports.review"), validate({ body: reportReviewSchema }), async (req, res, next) => {
     try { sendSuccess(res, await svc.reviewReport(getAuthUser(req), getRequiredParam(req, "id"), req.body.status)); } catch (e) { next(e); }
   });
+  router.post("/admin/users", superAdmin, validate({ body: z.object({
+    name: z.string().min(2).max(80),
+    email: z.string().trim().toLowerCase().email(),
+    password: z.string().min(8).max(72),
+    role: z.enum(["ADMIN", "SUPER_ADMIN"]).default("ADMIN"),
+    adminPermissions: z.array(z.string()).optional(),
+  }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.createAdminUser(getAuthUser(req), req.body), 201); } catch (e) { next(e); }
+  });
+  router.patch("/admin/users/:id/suspend", requirePermission("users.moderate"), validate({ body: z.object({ suspend: z.boolean() }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.suspendUser(getAuthUser(req), getRequiredParam(req, "id"), req.body.suspend)); } catch (e) { next(e); }
+  });
   return router;
 }

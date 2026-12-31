@@ -442,6 +442,15 @@ export async function createReport(
       ...(input.description ? { description: input.description } : {}),
     },
   });
+  const admins = await prisma.user.findMany({
+    where: { OR: [{ role: { in: ["ADMIN", "SUPER_ADMIN"] } }, { adminPermissions: { has: "reports.review" } }] },
+    select: { id: true },
+    take: 20,
+  });
+  await Promise.all(admins.map((admin) => notify({
+    userId: admin.id, actorId: me.id, type: "SYSTEM",
+    title: "New report", body: `${input.targetType} report এসেছে: ${input.reason}`,
+  }).catch(() => undefined)));
   return { report: { id: report.id, status: report.status } };
 }
 
@@ -554,4 +563,19 @@ export async function editComment(me: AuthUser, commentId: string, content: stri
     include: { author: { select: publicAuthorSelect } },
   });
   return { comment: updated };
+}
+
+export async function listPostsByKind(me: AuthUser, kind: string, category?: string) {
+  const posts = await prisma.post.findMany({
+    where: {
+      kind: kind as never,
+      privacy: "PUBLIC",
+      deletedAt: null,
+      ...(category ? { category } : {}),
+    },
+    include: { author: { select: publicAuthorSelect } },
+    orderBy: { createdAt: "desc" },
+    take: 50,
+  });
+  return { posts: await serializePosts(posts, me.id) };
 }

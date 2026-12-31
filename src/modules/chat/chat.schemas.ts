@@ -9,6 +9,7 @@ export const sendMessageSchema = z.object({
   text: z.string().trim().max(10000).optional(),
   mediaUrl: z.url().optional(),
   replyToId: z.string().min(1).optional(),
+  mentionedPostId: z.string().min(1).optional(),
 }).refine((v) => Boolean(v.text || v.mediaUrl), { message: "text or mediaUrl required" });
 export const editMessageSchema = z.object({ text: z.string().trim().min(1).max(10000) });
 export const messageListSchema = z.object({

@@ -545,3 +545,30 @@ export async function reviewEventTransfer(transferId: string, approve: boolean) 
   }
   return { transfer: await prisma.eventTransfer.findUnique({ where: { id: transferId } }) };
 }
+
+export async function getOrganization(id: string) {
+  const organization = await prisma.organization.findFirst({
+    where: { id, status: "APPROVED" },
+    include: { sections: true, events: { orderBy: { startsAt: "asc" } }, owner: { select: publicUser } },
+  });
+  if (!organization) throw AppError.notFound("Organization not found");
+  return { organization };
+}
+export async function getOrgEvent(id: string) {
+  const event = await prisma.orgEvent.findUnique({
+    where: { id },
+    include: { organization: { select: { id: true, name: true, status: true } } },
+  });
+  if (!event || event.organization.status !== "APPROVED") throw AppError.notFound("Event not found");
+  return { event };
+}
+export async function updateProfessionalProfile(me: AuthUser, input: { title?: string; description?: string; dailyLimit?: number }) {
+  const profile = await prisma.professionalProfile.findUnique({ where: { userId: me.id } });
+  if (!profile) throw AppError.notFound("Professional profile not found");
+  return {
+    professionalProfile: await prisma.professionalProfile.update({
+      where: { id: profile.id },
+      data: stripUndefined(input),
+    }),
+  };
+}

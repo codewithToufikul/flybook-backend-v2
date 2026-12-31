@@ -391,3 +391,31 @@ export async function resultSheet(me: AuthUser, courseId: string, userId?: strin
     },
   };
 }
+
+export async function searchCourses(query: string) {
+  return {
+    courses: await prisma.course.findMany({
+      where: {
+        status: "PUBLISHED",
+        deletedAt: null,
+        OR: [
+          { title: { contains: query, mode: "insensitive" } },
+          { description: { contains: query, mode: "insensitive" } },
+        ],
+      },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    }),
+  };
+}
+export async function verifyCertificate(certificateId: string) {
+  const certificate = await prisma.certificate.findUnique({
+    where: { id: certificateId },
+    include: {
+      course: { select: { id: true, title: true } },
+      user: { select: { id: true, name: true, username: true } },
+    },
+  });
+  if (!certificate) return { valid: false, certificate: null };
+  return { valid: true, certificate };
+}

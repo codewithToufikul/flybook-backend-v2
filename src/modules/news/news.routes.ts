@@ -48,5 +48,14 @@ export function createNewsRouter(): Router {
   router.delete("/admin/news-articles/:id", manage, async (req, res, next) => {
     try { sendSuccess(res, await svc.deleteArticle(getRequiredParam(req, "id"))); } catch (e) { next(e); }
   });
+  router.post("/admin/news-portals/bulk", manage, validate({ body: z.object({
+    portals: z.array(z.object({
+      name: z.string().min(1).max(120),
+      logoUrl: z.string().url().optional(),
+      websiteUrl: z.string().url().optional(),
+    })).min(1).max(100),
+  }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.bulkCreatePortals(req.body.portals), 201); } catch (e) { next(e); }
+  });
   return router;
 }

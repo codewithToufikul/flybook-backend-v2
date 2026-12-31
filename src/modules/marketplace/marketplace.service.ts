@@ -672,3 +672,17 @@ export async function deleteShopPost(me: AuthUser, shopId: string, postId: strin
   if (result.count === 0) throw AppError.notFound("Shop post not found");
   return { deleted: true };
 }
+
+export async function homeCategories() {
+  return { categories: await prisma.category.findMany({ where: { isHome: true }, orderBy: { name: "asc" } }) };
+}
+export async function adminUpdateOrder(id: string, input: { status?: string; paymentStatus?: string }) {
+  const order = await prisma.order.findUnique({ where: { id } });
+  if (!order) throw AppError.notFound("Order not found");
+  return {
+    order: await prisma.order.update({
+      where: { id },
+      data: stripUndefined(input) as never,
+    }),
+  };
+}

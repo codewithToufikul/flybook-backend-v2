@@ -68,3 +68,42 @@ export function presignPutUrl(params: {
   const signature = createHmac("sha256", kSigning).update(stringToSign, "utf8").digest("hex");
   return `https://${host}${canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`;
 }
+
+/** AWS SigV4 presigned DELETE URL (15 minute) — শুধু নিজের file। */
+export function presignDeleteUrl(params: {
+  bucket: string;
+  region: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  key: string;
+  expiresSeconds?: number;
+  now?: Date;
+}): string {
+  const now = params.now ?? new Date();
+  const amzDate = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const host = `${params.bucket}.s3.${params.region}.amazonaws.com`;
+  const credentialScope = `${dateStamp}/${params.region}/s3/aws4_request`;
+  const query = new URLSearchParams({
+    "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
+    "X-Amz-Credential": `${params.accessKeyId}/${credentialScope}`,
+    "X-Amz-Date": amzDate,
+    "X-Amz-Expires": String(params.expiresSeconds ?? 900),
+    "X-Amz-SignedHeaders": "host",
+  });
+  const canonicalUri = "/" + params.key.split("/").map(encodeURIComponent).join("/");
+  const canonicalQuery = [...query.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+    .join("&");
+  const canonicalRequest = [
+    "DELETE", canonicalUri, canonicalQuery, `host:${host}\n`, "host", "UNSIGNED-PAYLOAD",
+  ].join("\n");
+  const stringToSign = ["AWS4-HMAC-SHA256", amzDate, credentialScope, sha256Hex(canonicalRequest)].join("\n");
+  const kDate = hmac(`AWS4${params.secretAccessKey}`, dateStamp);
+  const kRegion = hmac(kDate, params.region);
+  const kService = hmac(kRegion, "s3");
+  const kSigning = hmac(kService, "aws4_request");
+  const signature = createHmac("sha256", kSigning).update(stringToSign, "utf8").digest("hex");
+  return `https://${host}${canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`;
+}

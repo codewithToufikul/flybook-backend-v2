@@ -141,12 +141,15 @@ export async function updateApplicationStatus(me: AuthUser, applicationId: strin
 export async function createProject(me: AuthUser, input: z.infer<typeof projectSchema>) {
   return { project: await prisma.project.create({ data: stripUndefined({ clientId: me.id, ...input }) as never }) };
 }
-export async function listProjects(query: { search?: string; category?: string; limit: number }) {
+export async function listProjects(query: { search?: string; category?: string; budgetType?: string; minBudgetPoisa?: number; maxBudgetPoisa?: number; limit: number }) {
   return {
     projects: await prisma.project.findMany({
       where: {
         status: "OPEN",
         ...(query.category ? { category: query.category } : {}),
+        ...(query.budgetType ? { budgetType: query.budgetType } : {}),
+        ...(query.minBudgetPoisa !== undefined ? { budgetPoisa: { gte: query.minBudgetPoisa } } : {}),
+        ...(query.maxBudgetPoisa !== undefined ? { budgetPoisa: { lte: query.maxBudgetPoisa } } : {}),
         ...(query.search ? { title: { contains: query.search, mode: "insensitive" as const } } : {}),
       },
       include: { client: { select: publicUser } },

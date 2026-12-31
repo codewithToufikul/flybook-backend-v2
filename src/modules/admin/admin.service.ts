@@ -95,3 +95,44 @@ export async function reviewReport(me: AuthUser, id: string, status: "REVIEWED" 
   });
   return { report: updated };
 }
+
+export async function createAdminUser(
+  me: AuthUser,
+  input: { name: string; email: string; password: string; role: "ADMIN" | "SUPER_ADMIN"; adminPermissions?: string[] },
+) {
+  const existing = await prisma.user.findUnique({ where: { email: input.email } });
+  if (existing) throw AppError.conflict("এই email-এ account আছে");
+  const bcrypt = (await import("bcryptjs")).default;
+  const user = await prisma.user.create({
+    data: {
+      name: input.name,
+      email: input.email,
+      passwordHash: await bcrypt.hash(input.password, 12),
+      role: input.role,
+      adminPermissions: input.adminPermissions ?? [],
+      emailVerifiedAt: new Date(),
+    },
+  });
+  await prisma.auditLog.create({
+    data: { actorId: me.id, action: "admin.create_admin_user", entityType: "user", entityId: user.id },
+  });
+  return { user: { id: user.id, name: user.name, email: user.email, role: user.role } };
+}
+
+export async function suspendUser(me: AuthUser, userId: string, suspend: boolean) {
+  if (userId === me.id) throw AppError.badRequest("নিজেকে suspend করা যাবে না");
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: { status: suspend ? "SUSPENDED" : "ACTIVE" },
+  });
+  if (suspend) {
+    await prisma.refreshToken.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+  await prisma.auditLog.create({
+    data: { actorId: me.id, action: suspend ? "admin.suspend_user" : "admin.unsuspend_user", entityType: "user", entityId: userId },
+  });
+  return { user: { id: user.id, status: user.status } };
+}

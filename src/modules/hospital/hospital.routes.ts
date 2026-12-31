@@ -229,5 +229,18 @@ export function createHospitalRouter(): Router {
   router.patch("/admin/event-transfers/:id", manage, validate({ body: z.object({ approve: z.boolean() }) }), async (req, res, next) => {
     try { sendSuccess(res, await svc.reviewEventTransfer(getRequiredParam(req, "id"), req.body.approve)); } catch (e) { next(e); }
   });
+  router.get("/organizations/:id/detail", async (req, res, next) => {
+    try { sendSuccess(res, await svc.getOrganization(getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.get("/events/:id", async (req, res, next) => {
+    try { sendSuccess(res, await svc.getOrgEvent(getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.patch("/professionals/me", validate({ body: z.object({
+    title: z.string().max(120).optional(),
+    description: z.string().max(3000).optional(),
+    dailyLimit: z.number().int().min(1).max(100).optional(),
+  }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.updateProfessionalProfile(getAuthUser(req), req.body)); } catch (e) { next(e); }
+  });
   return router;
 }

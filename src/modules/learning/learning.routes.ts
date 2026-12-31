@@ -147,5 +147,11 @@ export function createLearningRouter(): Router {
       ));
     } catch (e) { next(e); }
   });
+  router.get("/courses/search", validate({ query: z.object({ q: z.string().min(1).max(100) }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.searchCourses(String(req.query.q))); } catch (e) { next(e); }
+  });
+  router.get("/certificates/:id/verify", async (req, res, next) => {
+    try { sendSuccess(res, await svc.verifyCertificate(getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
   return router;
 }

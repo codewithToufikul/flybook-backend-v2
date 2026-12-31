@@ -102,6 +102,33 @@ export function createSocketServer(httpServer: HttpServer): Server {
       if (typeof conversationId === "string") await socket.leave(conversationRoom(conversationId));
     });
 
+    socket.on("message:send", async (payload: unknown, ack?: (r: unknown) => void) => {
+      const data = payload as { conversationId?: unknown; text?: unknown; mediaUrl?: unknown };
+      if (typeof data?.conversationId !== "string" || (typeof data.text !== "string" && typeof data.mediaUrl !== "string")) {
+        return ack?.({ ok: false, error: "conversationId and text/mediaUrl required" });
+      }
+      const member = await prisma.conversationParticipant.findUnique({
+        where: { conversationId_userId: { conversationId: data.conversationId, userId } },
+      });
+      if (!member) return ack?.({ ok: false, error: "Not a participant" });
+      const message = await prisma.message.create({
+        data: {
+          conversationId: data.conversationId,
+          senderId: userId,
+          type: typeof data.mediaUrl === "string" ? "IMAGE" : "TEXT",
+          ...(typeof data.text === "string" ? { text: data.text.slice(0, 10000) } : {}),
+          ...(typeof data.mediaUrl === "string" ? { mediaUrl: data.mediaUrl } : {}),
+        },
+        include: { sender: { select: { id: true, name: true, username: true, avatarUrl: true } } },
+      });
+      await prisma.conversation.update({
+        where: { id: data.conversationId },
+        data: { lastMessageAt: new Date() },
+      }).catch(() => undefined);
+      io.to(conversationRoom(data.conversationId)).emit("message:new", { message });
+      return ack?.({ ok: true, message });
+    });
+
     socket.on("typing:start", (conversationId: unknown) => {
       if (typeof conversationId !== "string") return;
       if (!socket.rooms.has(conversationRoom(conversationId))) return;
