@@ -1,0 +1,100 @@
+import { Router } from "express";
+import { z } from "zod";
+import { validate } from "../../shared/middleware/validate";
+import { requireAuth, getAuthUser, requireRole } from "../../shared/auth/auth-middleware";
+import { sendSuccess } from "../../shared/utils/response";
+import { getRequiredParam } from "../../shared/utils/params";
+import { attemptSchema, chapterSchema, courseBaseSchema, courseSchema, examSchema, lessonSchema, noteSchema, thesisSchema } from "./learning.schemas";
+import * as svc from "./learning.service";
+
+export function createLearningRouter(): Router {
+  const router = Router();
+
+  router.get("/thesis", async (_req, res, next) => {
+    try { sendSuccess(res, await svc.listThesis()); } catch (e) { next(e); }
+  });
+
+  router.use(requireAuth);
+
+  router.get("/courses", validate({ query: z.object({
+    kind: z.enum(["COMMUNITY", "SIMPLE"]).optional(),
+    communityId: z.string().optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+  }) }), async (req, res, next) => {
+    try {
+      sendSuccess(res, await svc.listCourses({
+        limit: Number(req.query.limit ?? 50),
+        ...(typeof req.query.kind === "string" ? { kind: req.query.kind } : {}),
+        ...(typeof req.query.communityId === "string" ? { communityId: req.query.communityId } : {}),
+      }));
+    } catch (e) { next(e); }
+  });
+  router.post("/courses", validate({ body: courseSchema }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.createCourse(getAuthUser(req), req.body), 201); } catch (e) { next(e); }
+  });
+  router.patch("/courses/:id", validate({ body: courseBaseSchema.partial() }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.updateCourse(getAuthUser(req), getRequiredParam(req, "id"), req.body)); } catch (e) { next(e); }
+  });
+  router.delete("/courses/:id", async (req, res, next) => {
+    try { sendSuccess(res, await svc.deleteCourse(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.get("/courses/:id/outline", async (req, res, next) => {
+    try { sendSuccess(res, await svc.courseOutline(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.post("/courses/:id/chapters", validate({ body: chapterSchema }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.addChapter(getAuthUser(req), getRequiredParam(req, "id"), req.body), 201); } catch (e) { next(e); }
+  });
+  router.post("/chapters/:id/lessons", validate({ body: lessonSchema }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.addLesson(getAuthUser(req), getRequiredParam(req, "id"), req.body), 201); } catch (e) { next(e); }
+  });
+  router.post("/courses/:id/enroll", async (req, res, next) => {
+    try { sendSuccess(res, await svc.enroll(getAuthUser(req), getRequiredParam(req, "id")), 201); } catch (e) { next(e); }
+  });
+  router.post("/courses/:id/lessons/:lessonId/complete", async (req, res, next) => {
+    try { sendSuccess(res, await svc.completeLesson(getAuthUser(req), getRequiredParam(req, "id"), getRequiredParam(req, "lessonId"))); } catch (e) { next(e); }
+  });
+  router.get("/courses/:id/progress", async (req, res, next) => {
+    try { sendSuccess(res, await svc.myProgress(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.post("/courses/:id/exams", validate({ body: examSchema }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.addExam(getAuthUser(req), getRequiredParam(req, "id"), req.body), 201); } catch (e) { next(e); }
+  });
+  router.get("/exams/:id", async (req, res, next) => {
+    try { sendSuccess(res, await svc.getExam(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.post("/exams/:id/attempt", validate({ body: attemptSchema }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.attemptExam(getAuthUser(req), getRequiredParam(req, "id"), req.body.answers), 201); } catch (e) { next(e); }
+  });
+  router.get("/courses/:id/attempts", async (req, res, next) => {
+    try { sendSuccess(res, await svc.courseAttempts(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.post("/exam-attempts/:id/grade", validate({ body: z.object({
+    score: z.number().int().min(0).max(100),
+    feedback: z.string().max(2000).optional(),
+  }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.gradeAttempt(getAuthUser(req), getRequiredParam(req, "id"), req.body.score, req.body.feedback)); } catch (e) { next(e); }
+  });
+  router.post("/courses/:id/certificate", async (req, res, next) => {
+    try { sendSuccess(res, await svc.issueCertificate(getAuthUser(req), getRequiredParam(req, "id")), 201); } catch (e) { next(e); }
+  });
+
+  router.get("/notes", async (req, res, next) => {
+    try { sendSuccess(res, await svc.listNotes(getAuthUser(req))); } catch (e) { next(e); }
+  });
+  router.post("/notes", validate({ body: noteSchema }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.addNote(getAuthUser(req), req.body), 201); } catch (e) { next(e); }
+  });
+  router.delete("/notes/:id", async (req, res, next) => {
+    try { sendSuccess(res, await svc.deleteNote(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+
+  const admin = requireRole("ADMIN", "SUPER_ADMIN");
+  router.post("/admin/thesis", admin, validate({ body: thesisSchema }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.addThesis(req.body), 201); } catch (e) { next(e); }
+  });
+  router.delete("/admin/thesis/:id", admin, async (req, res, next) => {
+    try { sendSuccess(res, await svc.deleteThesis(getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+
+  return router;
+}

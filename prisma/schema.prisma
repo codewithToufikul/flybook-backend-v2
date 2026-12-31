@@ -100,6 +100,9 @@ model User {
   payments          Payment[]
   books             Book[]
   bookRequests      BookRequest[]
+  courses           Course[]
+  enrollments       Enrollment[]
+  notes             Note[]
 
   @@index([status, createdAt])
   @@map("users")
@@ -1069,4 +1072,159 @@ model PdfBook {
   updatedAt     DateTime @updatedAt @map("updated_at")
 
   @@map("pdf_books")
+}
+
+enum CourseKind {
+  COMMUNITY
+  SIMPLE
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum ExamType {
+  QUIZ
+  WRITTEN
+}
+
+model Course {
+  id            String       @id @default(cuid())
+  legacyMongoId String?      @unique @map("legacy_mongo_id")
+  kind          CourseKind
+  communityId   String?      @map("community_id")
+  ownerId       String       @map("owner_id")
+  owner         User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title         String
+  description   String?
+  coverUrl      String?      @map("cover_url")
+  status        CourseStatus @default(DRAFT)
+  deletedAt     DateTime?    @map("deleted_at")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+  chapters      Chapter[]
+  enrollments   Enrollment[]
+  exams         Exam[]
+  certificates  Certificate[]
+
+  @@index([kind, status, createdAt])
+  @@index([communityId])
+  @@map("courses")
+}
+
+model Chapter {
+  id        String   @id @default(cuid())
+  courseId  String   @map("course_id")
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title     String
+  sortOrder Int      @default(0) @map("sort_order")
+  lessons   Lesson[]
+
+  @@index([courseId, sortOrder])
+  @@map("chapters")
+}
+
+model Lesson {
+  id        String   @id @default(cuid())
+  chapterId String   @map("chapter_id")
+  chapter   Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  title     String
+  content   String?
+  videoUrl  String?  @map("video_url")
+  sortOrder Int      @default(0) @map("sort_order")
+  progress  LessonProgress[]
+
+  @@index([chapterId, sortOrder])
+  @@map("lessons")
+}
+
+model Enrollment {
+  id        String   @id @default(cuid())
+  courseId  String   @map("course_id")
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([courseId, userId])
+  @@map("enrollments")
+}
+
+model LessonProgress {
+  id          String   @id @default(cuid())
+  lessonId    String   @map("lesson_id")
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  userId      String   @map("user_id")
+  completedAt DateTime @default(now()) @map("completed_at")
+
+  @@unique([lessonId, userId])
+  @@map("lesson_progress")
+}
+
+model Exam {
+  id               String        @id @default(cuid())
+  courseId         String        @map("course_id")
+  course           Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title            String
+  type             ExamType      @default(QUIZ)
+  questions        Json
+  passingScore     Int           @default(40) @map("passing_score")
+  timeLimitMinutes Int?          @map("time_limit_minutes")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  attempts         ExamAttempt[]
+
+  @@index([courseId])
+  @@map("exams")
+}
+
+model ExamAttempt {
+  id        String   @id @default(cuid())
+  examId    String   @map("exam_id")
+  exam      Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id")
+  answers   Json
+  score     Int?
+  passed    Boolean?
+  graded    Boolean  @default(false)
+  feedback  String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([examId, userId, createdAt])
+  @@map("exam_attempts")
+}
+
+model Certificate {
+  id        String   @id @default(cuid())
+  courseId  String   @map("course_id")
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id")
+  issuedAt  DateTime @default(now()) @map("issued_at")
+
+  @@unique([courseId, userId])
+  @@map("certificates")
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([userId, createdAt])
+  @@map("notes")
+}
+
+model Thesis {
+  id            String   @id @default(cuid())
+  legacyMongoId String?  @unique @map("legacy_mongo_id")
+  title         String
+  description   String?
+  fileUrl       String?  @map("file_url")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@map("thesis")
 }

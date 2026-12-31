@@ -24,6 +24,7 @@ import { createMarketplaceRouter } from "./modules/marketplace/marketplace.route
 import { createPaymentRouter } from "./modules/payment/payment.routes";
 import { createBooksRouter } from "./modules/books/books.routes";
 import { createUploadRouter } from "./modules/upload/upload.routes";
+import { createLearningRouter } from "./modules/learning/learning.routes";
 import type { HealthCheckers } from "./modules/health/health.service";
 import { sendSuccess } from "./shared/utils/response";
 
@@ -63,7 +64,7 @@ export function createApp(options: AppOptions = {}): Express {
   app.use("/api", apiRateLimit);
 
   app.get("/", (_req, res) => {
-    sendSuccess(res, { name: "flybook-backend-v2", version: "0.1.0", phase: 9 });
+    sendSuccess(res, { name: "flybook-backend-v2", version: "0.1.0", phase: 10 });
   });
   app.use("/api/v2/health", createHealthRouter(options.healthCheckers));
 
@@ -83,6 +84,7 @@ export function createApp(options: AppOptions = {}): Express {
   app.use("/api/v2", createPaymentRouter());
   app.use("/api/v2", createBooksRouter());
   app.use("/api/v2", createUploadRouter());
+  app.use("/api/v2", createLearningRouter());
   // পরের phase: wallet, marketplace ...
 
   app.use(notFoundHandler);
