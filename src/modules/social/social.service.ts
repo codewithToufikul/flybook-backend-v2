@@ -583,3 +583,8 @@ export async function listPostsByKind(me: AuthUser, kind: string, category?: str
   });
   return { posts: await serializePosts(posts, me.id) };
 }
+
+export async function presenceOf(me: AuthUser, userIds: string[]) {
+  const { isOnline } = await import("../../infra/socket/socket");
+  return { presence: userIds.slice(0, 100).map((userId) => ({ userId, online: isOnline(userId) })) };
+}

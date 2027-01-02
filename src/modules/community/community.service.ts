@@ -1,3 +1,4 @@
+import { isAdminRole } from "../../shared/auth/permissions";
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { CommunityRole } from "@prisma/client";
 import { prisma } from "../../infra/db/prisma";
@@ -292,6 +293,16 @@ export async function listCommunityPostLikes(me: AuthUser, postId: string) {
 
 export async function communityPostCourse(me: AuthUser, postId: string) {
   const post = await getPostOr404(postId);
+  const community = await prisma.community.findUnique({ where: { id: post.communityId } });
+  if (!community || community.deletedAt) throw AppError.notFound("Community not found");
+  const member = await prisma.communityMember.findUnique({
+    where: { communityId_userId: { communityId: community.id, userId: me.id } },
+  });
+  const canSee = community.privacy === "PUBLIC" || Boolean(member) || isAdminRole(me.role);
+  if (!canSee) throw AppError.notFound("Post not found");
+  if (post.visibility === "MEMBERS" && !member && !isAdminRole(me.role)) {
+    throw AppError.notFound("Post not found");
+  }
   if (!post.courseId) throw AppError.notFound("এই post-এর সঙ্গে course নেই");
   const course = await prisma.course.findFirst({
     where: { id: post.courseId, deletedAt: null },

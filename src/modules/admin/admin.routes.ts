@@ -45,5 +45,22 @@ export function createAdminRouter(): Router {
   router.patch("/admin/users/:id/verified", requirePermission("users.moderate"), validate({ body: z.object({ isVerified: z.boolean() }) }), async (req, res, next) => {
     try { sendSuccess(res, await svc.setUserVerified(getAuthUser(req), getRequiredParam(req, "id"), req.body.isVerified)); } catch (e) { next(e); }
   });
+  router.get("/home-post-categories", async (_req, res, next) => {
+    try { sendSuccess(res, await svc.listHomeCategories()); } catch (e) { next(e); }
+  });
+  router.post("/admin/home-post-categories", requirePermission("news.manage"), validate({ body: z.object({
+    name: z.string().trim().min(1).max(80), iconUrl: z.url().optional(), sortOrder: z.number().int().min(0).max(1000).optional(),
+  }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.createHomeCategory(req.body), 201); } catch (e) { next(e); }
+  });
+  router.patch("/admin/home-post-categories/:id", requirePermission("news.manage"), validate({ body: z.object({
+    name: z.string().trim().min(1).max(80).optional(), iconUrl: z.url().optional(),
+    sortOrder: z.number().int().min(0).max(1000).optional(), active: z.boolean().optional(),
+  }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.updateHomeCategory(getRequiredParam(req, "id"), req.body)); } catch (e) { next(e); }
+  });
+  router.delete("/admin/home-post-categories/:id", requirePermission("news.manage"), async (req, res, next) => {
+    try { sendSuccess(res, await svc.deleteHomeCategory(getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
   return router;
 }

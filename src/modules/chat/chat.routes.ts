@@ -54,5 +54,8 @@ export function createChatRouter(): Router {
   router.post("/conversations/:id/leave", async (req, res, next) => {
     try { sendSuccess(res, await svc.leaveConversation(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
   });
+  router.delete("/conversations/:id", async (req, res, next) => {
+    try { sendSuccess(res, await svc.deleteConversation(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
   return router;
 }

@@ -132,9 +132,17 @@ export function createSocialRouter(): Router {
     try { sendSuccess(res, await social.listReactions(getAuthUser(req), getRequiredParam(req, "id"))); }
     catch (error) { next(error); }
   });
-  router.get("/search", validate({ query: z.object({ q: z.string().min(1).max(100) }) }), async (req, res, next) => {
-    try { sendSuccess(res, await social.globalSearch(getAuthUser(req), String(req.query.q))); }
-    catch (error) { next(error); }
+  router.get("/search", validate({ query: z.object({ q: z.string().min(1).max(100), ai: z.string().optional() }) }), async (req, res, next) => {
+    try {
+      const result = await social.globalSearch(getAuthUser(req), String(req.query.q));
+      if (req.query.ai === "1") {
+        const { askGemini } = await import("../ai/ai.routes");
+        const aiAnswer = await askGemini(String(req.query.q));
+        sendSuccess(res, { ...result, aiAnswer });
+      } else {
+        sendSuccess(res, result);
+      }
+    } catch (error) { next(error); }
   });
   router.get("/users/nearby", validate({ query: z.object({
     latitude: z.coerce.number().min(-90).max(90),
@@ -158,6 +166,9 @@ export function createSocialRouter(): Router {
         typeof req.query.category === "string" ? req.query.category : undefined,
       ));
     } catch (error) { next(error); }
+  });
+  router.post("/presence", validate({ body: z.object({ userIds: z.array(z.string().max(60)).max(100) }) }), async (req, res, next) => {
+    try { sendSuccess(res, await social.presenceOf(getAuthUser(req), req.body.userIds)); } catch (e) { next(e); }
   });
   return router;
 }

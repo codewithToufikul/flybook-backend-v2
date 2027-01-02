@@ -57,6 +57,10 @@ export async function medicineAlarms(): Promise<number> {
   for (const alarm of alarms) {
     const slots = Array.isArray(alarm.slots) ? (alarm.slots as Array<{ time?: string }>) : [];
     if (!slots.some((slot) => slot.time === dhakaTime)) continue;
+    const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
+    const sentKey = `${dayKey} ${dhakaTime}`;
+    if (alarm.lastSentKey === sentKey) continue;
+    await prisma.vaultAlarm.update({ where: { id: alarm.id }, data: { lastSentKey: sentKey } });
     await notify({
       userId: alarm.userId,
       type: "SYSTEM",

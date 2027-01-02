@@ -27,7 +27,7 @@ export const lessonSchema = z.object({
 
 export const examSchema = z.object({
   title: z.string().min(1).max(200),
-  type: z.enum(["QUIZ", "WRITTEN"]).default("QUIZ"),
+  type: z.enum(["QUIZ", "WRITTEN", "LISTENING", "SPEAKING"]).default("QUIZ"),
   questions: z.array(z.object({
     question: z.string().min(1).max(2000),
     options: z.array(z.string().max(500)).min(2).max(8),
@@ -41,6 +41,7 @@ export const examSchema = z.object({
 export const attemptSchema = z.object({
   identityNumber: z.string().max(60).optional(),
   startedAt: z.string().datetime().optional(),
+  proctoring: z.object({ tabSwitches: z.number().int().min(0).max(1000).optional(), faceWarnings: z.number().int().min(0).max(1000).optional(), blocked: z.boolean().optional() }).optional(),
   answers: z.array(z.object({
     questionIndex: z.number().int().min(0),
     answer: z.number().int().min(0).optional(),

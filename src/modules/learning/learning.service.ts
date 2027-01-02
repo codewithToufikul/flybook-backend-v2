@@ -152,7 +152,7 @@ export async function attemptExam(
   me: AuthUser,
   examId: string,
   answers: { questionIndex: number; answer?: number; text?: string; audioUrl?: string; videoUrl?: string }[],
-  meta?: { identityNumber?: string; startedAt?: string },
+  meta?: { identityNumber?: string | undefined; startedAt?: string | undefined; proctoring?: unknown },
 ) {
   const exam = await prisma.exam.findUnique({ where: { id: examId } });
   if (!exam) throw AppError.notFound("Exam not found");
@@ -437,4 +437,42 @@ export async function verifyCertificate(certificateId: string) {
   });
   if (!certificate) return { valid: false, certificate: null };
   return { valid: true, certificate };
+}
+
+export async function answerSheet(me: AuthUser, attemptId: string) {
+  const attempt = await prisma.examAttempt.findUnique({
+    where: { id: attemptId },
+    include: { exam: { include: { course: true } }, user: { select: { id: true, name: true, username: true } } },
+  });
+  if (!attempt) throw AppError.notFound("Attempt not found");
+  const course = attempt.exam.course;
+  const manager = course.ownerId === me.id || isAdminRole(me.role);
+  if (attempt.userId !== me.id && !manager) throw AppError.notFound("Attempt not found");
+  const questions = attempt.exam.questions as Array<Record<string, unknown>>;
+  const answers = attempt.answers as Array<Record<string, unknown>>;
+  return {
+    answerSheet: {
+      examTitle: attempt.exam.title,
+      courseTitle: course.title,
+      student: attempt.user,
+      score: attempt.score,
+      passed: attempt.passed,
+      graded: attempt.graded,
+      feedback: attempt.feedback,
+      proctoring: attempt.proctoring,
+      items: questions.map((question, index) => {
+        const answer = answers.find((item) => item.questionIndex === index);
+        return {
+          questionIndex: index,
+          question: question.question,
+          options: question.options,
+          correctIndex: manager || attempt.graded ? question.correctIndex : undefined,
+          givenAnswer: answer?.answer,
+          text: answer?.text,
+          audioUrl: answer?.audioUrl,
+          videoUrl: answer?.videoUrl,
+        };
+      }),
+    },
+  };
 }

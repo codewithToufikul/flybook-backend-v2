@@ -1,3 +1,4 @@
+import QRCode from "qrcode";
 import { randomInt } from "node:crypto";
 import { prisma } from "../../infra/db/prisma";
 import { AppError } from "../../shared/errors/AppError";
@@ -505,10 +506,11 @@ export async function ticketPrintable(me: AuthUser, id: string) {
   const esc = (value: unknown) => String(value ?? "")
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  const qrImage = await QRCode.toDataURL(ticket.ticketNumber, { width: 220, margin: 1 });
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>FlyBook Hospital Ticket</title>
 <style>body{font-family:sans-serif;max-width:480px;margin:40px auto;padding:24px;border:2px solid #1450B4;border-radius:12px}h1{color:#1450B4;font-size:22px}.row{display:flex;justify-content:space-between;margin:8px 0}.qr{font-size:28px;letter-spacing:2px;text-align:center;margin:16px 0;font-weight:bold}</style></head>
 <body><h1>FlyBook Hospital Ticket</h1>
-<div class="qr">${esc(ticket.ticketNumber)}</div>
+<div style="text-align:center"><img src="${qrImage}" alt="QR" width="220" height="220"></div><div class="qr">${esc(ticket.ticketNumber)}</div>
 <div class="row"><span>Hospital</span><b>${esc(ticket.hospitalName)}</b></div>
 <div class="row"><span>Doctor</span><b>${esc(ticket.doctorName)}</b></div>
 <div class="row"><span>Date</span><b>${esc(ticket.appointmentDate)}</b></div>
@@ -574,4 +576,52 @@ export async function updateProfessionalProfile(me: AuthUser, input: { title?: s
       data: stripUndefined(input),
     }),
   };
+}
+
+export async function adminHospitalDetail(id: string) {
+  const hospital = await prisma.hospital.findUnique({
+    where: { id },
+    include: { doctors: true, owner: { select: { id: true, name: true, username: true } } },
+  });
+  if (!hospital) throw AppError.notFound("Hospital not found");
+  return { hospital };
+}
+
+export async function adminUpdateHospital(id: string, input: Record<string, unknown>) {
+  const hospital = await prisma.hospital.update({ where: { id }, data: stripUndefined(input) as never });
+  return { hospital };
+}
+
+export async function adminDeleteHospital(id: string) {
+  await prisma.hospital.delete({ where: { id } });
+  return { deleted: true };
+}
+
+export async function searchTickets(me: AuthUser, query: { search?: string; status?: string }) {
+  const desk = await isHospitalDesk(me);
+  const tickets = await prisma.hospitalTicket.findMany({
+    where: {
+      ...(desk ? {} : { patientId: me.id }),
+      ...(query.status ? { status: query.status as never } : {}),
+      ...(query.search ? { OR: [
+        { ticketNumber: { contains: query.search, mode: "insensitive" } },
+        { hospitalName: { contains: query.search, mode: "insensitive" } },
+        { doctorName: { contains: query.search, mode: "insensitive" } },
+      ] } : {}),
+    },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+  return { tickets };
+}
+
+export async function hospitalPatientSummary(me: AuthUser, patientId: string) {
+  if (!(await isHospitalDesk(me))) throw AppError.forbidden("Hospital desk only");
+  const [user, tickets, appointments] = await Promise.all([
+    prisma.user.findUnique({ where: { id: patientId }, select: { id: true, name: true, username: true, avatarUrl: true } }),
+    prisma.hospitalTicket.findMany({ where: { patientId }, orderBy: { createdAt: "desc" }, take: 20 }),
+    prisma.appointment.findMany({ where: { userId: patientId }, orderBy: { createdAt: "desc" }, take: 20 }),
+  ]);
+  if (!user) throw AppError.notFound("Patient not found");
+  return { patient: user, tickets, appointments };
 }

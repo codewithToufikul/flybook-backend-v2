@@ -1,3 +1,4 @@
+import { stripUndefined } from "../../shared/utils/strip-undefined";
 import { prisma } from "../../infra/db/prisma";
 import { AppError } from "../../shared/errors/AppError";
 import type { AuthUser } from "../../shared/auth/auth-middleware";
@@ -143,4 +144,18 @@ export async function setUserVerified(me: AuthUser, userId: string, isVerified: 
     data: { actorId: me.id, action: isVerified ? "admin.verify_user" : "admin.unverify_user", entityType: "user", entityId: userId },
   });
   return { user: { id: user.id, isVerified: user.isVerified } };
+}
+
+export async function listHomeCategories() {
+  return { categories: await prisma.homeCategory.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }) };
+}
+export async function createHomeCategory(input: { name: string; iconUrl?: string; sortOrder?: number }) {
+  return { category: await prisma.homeCategory.create({ data: stripUndefined(input) as never }) };
+}
+export async function updateHomeCategory(id: string, input: Record<string, unknown>) {
+  return { category: await prisma.homeCategory.update({ where: { id }, data: stripUndefined(input) as never }) };
+}
+export async function deleteHomeCategory(id: string) {
+  await prisma.homeCategory.delete({ where: { id } });
+  return { deleted: true };
 }

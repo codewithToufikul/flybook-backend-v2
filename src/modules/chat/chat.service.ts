@@ -276,3 +276,11 @@ export async function leaveConversation(me: AuthUser, conversationId: string) {
   });
   return { left: true };
 }
+
+export async function deleteConversation(me: AuthUser, conversationId: string) {
+  await getParticipant(conversationId, me.id);
+  await prisma.conversationParticipant.delete({
+    where: { conversationId_userId: { conversationId, userId: me.id } },
+  });
+  return { deleted: true };
+}

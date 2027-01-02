@@ -7,6 +7,20 @@ import { AppError } from "../../shared/errors/AppError";
 import { env } from "../../config/env";
 import { logger } from "../../config/logger";
 
+export async function askGemini(message: string): Promise<string | null> {
+  if (!env.GEMINI_API_KEY) return null;
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL}:generateContent?key=${env.GEMINI_API_KEY}`,
+      { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: message }] }] }) },
+    );
+    if (!response.ok) return null;
+    const data = (await response.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+    return data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") || null;
+  } catch { return null; }
+}
+
 export function createAiRouter(): Router {
   const router = Router();
   router.use(requireAuth);

@@ -119,6 +119,14 @@ export function createHospitalRouter(): Router {
   router.post("/admin/hospital-tickets", manage, validate({ body: ticketSchema }), async (req, res, next) => {
     try { sendSuccess(res, await svc.generateTicket(req.body), 201); } catch (e) { next(e); }
   });
+  router.get("/hospital-tickets/search", validate({ query: z.object({
+    search: z.string().max(100).optional(), status: z.string().max(30).optional(),
+  }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.searchTickets(getAuthUser(req), {
+      ...(typeof req.query.search === "string" ? { search: req.query.search } : {}),
+      ...(typeof req.query.status === "string" ? { status: req.query.status } : {}),
+    })); } catch (e) { next(e); }
+  });
   router.get("/hospital-tickets/mine", async (req, res, next) => {
     try { sendSuccess(res, await svc.myTickets(getAuthUser(req))); } catch (e) { next(e); }
   });
@@ -241,6 +249,21 @@ export function createHospitalRouter(): Router {
     dailyLimit: z.number().int().min(1).max(100).optional(),
   }) }), async (req, res, next) => {
     try { sendSuccess(res, await svc.updateProfessionalProfile(getAuthUser(req), req.body)); } catch (e) { next(e); }
+  });
+  router.get("/admin/hospitals/:id/detail", manage, async (req, res, next) => {
+    try { sendSuccess(res, await svc.adminHospitalDetail(getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.patch("/admin/hospitals/:id", manage, validate({ body: z.object({
+    name: z.string().max(200).optional(), address: z.string().max(500).optional(),
+    phone: z.string().max(30).optional(), defaultDiscountPercent: z.number().int().min(0).max(100).optional(),
+  }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.adminUpdateHospital(getRequiredParam(req, "id"), req.body)); } catch (e) { next(e); }
+  });
+  router.delete("/admin/hospitals/:id", manage, async (req, res, next) => {
+    try { sendSuccess(res, await svc.adminDeleteHospital(getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.get("/hospital-desk/patients/:patientId/summary", async (req, res, next) => {
+    try { sendSuccess(res, await svc.hospitalPatientSummary(getAuthUser(req), getRequiredParam(req, "patientId"))); } catch (e) { next(e); }
   });
   return router;
 }

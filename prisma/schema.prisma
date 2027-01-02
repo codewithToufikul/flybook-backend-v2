@@ -1127,6 +1127,8 @@ enum CourseStatus {
 enum ExamType {
   QUIZ
   WRITTEN
+  LISTENING
+  SPEAKING
 }
 
 model Course {
@@ -1230,6 +1232,7 @@ model ExamAttempt {
   graded    Boolean  @default(false)
   feedback  String?
   identityNumber String? @map("identity_number")
+  proctoring     Json?
   startedAt DateTime? @map("started_at")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -1564,6 +1567,7 @@ model VaultAlarm {
   imageUrl     String?  @map("image_url")
   slots        Json
   active       Boolean  @default(true)
+  lastSentKey  String?  @map("last_sent_key")
   createdAt    DateTime @default(now()) @map("created_at")
 
   @@index([userId, active])
@@ -1696,4 +1700,16 @@ model EventTransfer {
 
   @@index([status, createdAt])
   @@map("event_transfers")
+}
+
+model HomeCategory {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  iconUrl   String?  @map("icon_url")
+  sortOrder Int      @default(0) @map("sort_order")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("home_categories")
 }
