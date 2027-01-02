@@ -1006,6 +1006,7 @@ model Payment {
   user                  User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   purpose               PaymentPurpose
   orderId               String?             @map("order_id")
+  orderData             Json?               @map("order_data")
   amountPoisa           Int                 @map("amount_poisa")
   status                PaymentRecordStatus @default(PENDING)
   merchantTransactionId String              @unique @map("merchant_transaction_id")

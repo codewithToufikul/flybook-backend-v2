@@ -56,5 +56,27 @@ export function createPaymentRouter(): Router {
     } catch (e) { next(e); }
   });
 
+  // পুরনো flow: payment সফল হলেই order তৈরি
+  router.post("/payments/order-checkout", validate({ body: z.object({
+    items: z.array(z.object({
+      productId: z.string().min(1),
+      quantity: z.number().int().min(1).max(100),
+      selectedSize: z.string().max(40).optional(),
+      selectedColor: z.string().max(40).optional(),
+    })).min(1).max(50),
+    addressId: z.string().min(1).optional(),
+    shipping: z.object({
+      name: z.string().min(1).max(80),
+      phone: z.string().min(6).max(20),
+      district: z.string().min(1).max(60),
+      address: z.string().min(1).max(500),
+    }).optional(),
+    coinsUsed: z.number().int().min(0).default(0),
+    useCashWallet: z.boolean().default(false),
+    mode: z.enum(["FULL_DUE", "ADVANCE_DELIVERY"]).default("ADVANCE_DELIVERY"),
+  }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.initiateOrderCheckout(getAuthUser(req), req.body), 201); } catch (e) { next(e); }
+  });
+
   return router;
 }

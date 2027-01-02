@@ -219,7 +219,7 @@ export async function deleteAddress(me: AuthUser, id: string) {
 }
 
 // ---------- Order ----------
-export async function createOrder(me: AuthUser, input: z.infer<typeof createOrderSchema>) {
+export async function createOrder(me: AuthUser, input: z.infer<typeof createOrderSchema>, epsPaidPoisa = 0) {
   const order = await prisma.$transaction(async (tx) => {
     let shipping = input.shipping;
     if (input.addressId) {
@@ -259,7 +259,7 @@ export async function createOrder(me: AuthUser, input: z.infer<typeof createOrde
       const wallet = await tx.wallet.findUnique({ where: { userId: me.id } });
       cashWalletPoisa = Math.min(wallet?.cashBalancePoisa ?? 0, totalPoisa - coinValuePoisa);
     }
-    const duePoisa = totalPoisa - coinValuePoisa - cashWalletPoisa;
+    const duePoisa = Math.max(0, totalPoisa - coinValuePoisa - cashWalletPoisa - epsPaidPoisa);
 
     const created = await tx.order.create({
       data: {
@@ -276,8 +276,8 @@ export async function createOrder(me: AuthUser, input: z.infer<typeof createOrde
         cashWalletPoisa,
         totalPoisa,
         duePoisa,
-        paymentMethod: duePoisa === 0 ? "CASH_WALLET" : "COD",
-        paymentStatus: duePoisa === 0 ? "PAID" : "PENDING",
+        paymentMethod: epsPaidPoisa > 0 ? "EPS" : duePoisa === 0 ? "CASH_WALLET" : "COD",
+        paymentStatus: duePoisa === 0 ? "PAID" : epsPaidPoisa > 0 ? "ADVANCE_PAID" : "PENDING",
         items: {
           create: lines.map((l) => ({
             productId: l.product.id,
@@ -408,6 +408,15 @@ export async function updateOrderItemStatus(me: AuthUser, itemId: string, status
   const result = await prisma.$transaction(async (tx) => {
     const item = await tx.orderItem.findUnique({ where: { id: itemId }, include: { order: true } });
     if (!item) throw AppError.notFound("Order item not found");
+    // সিদ্ধান্ত (2 Jan 2027): coin order-এ delivery charge advance (EPS) না দিলে process শুরু হবে না
+    if (
+      status === "PROCESSING" &&
+      item.order.coinsUsed > 0 &&
+      item.order.duePoisa > 0 &&
+      item.order.paymentStatus === "PENDING"
+    ) {
+      throw AppError.badRequest("Coin order-এ আগে delivery charge advance pay করতে হবে");
+    }
     if (item.sellerId !== me.id && !isAdminRole(me.role)) throw AppError.forbidden("Not your order item");
     if (!canTransition(item.status, status)) throw AppError.conflict(`Cannot move item from ${item.status} to ${status}`);
     const updated = await tx.orderItem.update({ where: { id: itemId }, data: { status: status as never } });

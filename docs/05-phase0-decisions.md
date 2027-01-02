@@ -20,3 +20,8 @@
 
 ## Phase 11 escrow সিদ্ধান্ত (31 Dec 2026)
 Freelance escrow: proposal accept-এ client-এর cash wallet থেকে agreed price hold; freelancer submit-এর পর client approve করলে release; **7 দিনে client সাড়া না দিলে auto-release**; dispute হলে admin সিদ্ধান্ত (release বা refund)।
+
+## সিদ্ধান্ত (2 Jan 2027)
+- Coin order-এ delivery charge EPS advance বাধ্যতামূলক (পুরনো নিয়ম) — advance না দিলে order process শুরু হবে না।
+- EPS flow: payment সফল হলেই order তৈরি (পুরনোটা) — POST /payments/order-checkout।
+- Coin-এর দাম: 20 coin = 1 টাকা (COIN_VALUE_POISA=5)। Browsing ঘণ্টায় ~4.8 টাকা, দিনে সর্বোচ্চ ~25 টাকা।

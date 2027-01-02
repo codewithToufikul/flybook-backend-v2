@@ -5,6 +5,8 @@ import { applyLedger } from "../wallet/wallet.service";
 import { notify } from "../notification/notification.service";
 import { epsCheckStatus, epsConfigured, epsInitialize } from "./eps.client";
 import { epsAmountPoisa, isEpsSuccess, newMerchantTransactionId } from "./payment.logic";
+import { createOrder } from "../marketplace/marketplace.service";
+import { env } from "../../config/env";
 
 async function customerInfo(userId: string) {
   const user = await prisma.user.findUnique({ where: { id: userId } });
@@ -107,6 +109,9 @@ export async function verifyPayment(merchantTransactionId: string) {
         userId: payment.userId, asset: "CASH", type: "PAYMENT_TOPUP",
         amount: payment.amountPoisa, referenceType: "payment", referenceId: payment.id,
       });
+    } else if (payment.orderData) {
+      // payment সফল — এখনই order তৈরি (পুরনো flow)
+      return tx.payment.findUniqueOrThrow({ where: { id: payment.id } });
     } else if (payment.orderId) {
       const order = await tx.order.findUnique({ where: { id: payment.orderId } });
       if (order && order.status !== "CANCELLED") {
@@ -124,13 +129,31 @@ export async function verifyPayment(merchantTransactionId: string) {
     return tx.payment.findUniqueOrThrow({ where: { id: payment.id } });
   });
 
+  let createdOrderId: string | undefined;
+  if (payment.orderData && !payment.orderId) {
+    const data = payment.orderData as {
+      items: { productId: string; quantity: number; selectedSize?: string; selectedColor?: string }[];
+      addressId?: string;
+      shipping?: { name: string; phone: string; district: string; address: string };
+      coinsUsed: number;
+      useCashWallet: boolean;
+    };
+    const result = await createOrder(
+      { id: payment.userId, role: "USER" },
+      data as never,
+      payment.amountPoisa,
+    );
+    createdOrderId = result.order.id;
+    await prisma.payment.update({ where: { id: payment.id }, data: { orderId: createdOrderId } });
+  }
+
   await notify({
     userId: payment.userId, type: "SYSTEM",
     title: "Payment successful",
     body: payment.purpose === "WALLET_TOPUP" ? "Wallet-এ টাকা যোগ হয়েছে" : "Order payment সম্পন্ন হয়েছে",
     data: { paymentId: payment.id },
   }).catch(() => undefined);
-  return { payment: updated, alreadyPaid: false, verified: true };
+  return { payment: updated, alreadyPaid: false, verified: true, ...(createdOrderId ? { orderId: createdOrderId } : {}) };
 }
 
 export async function markPaymentResult(merchantTransactionId: string, result: string) {
@@ -139,4 +162,66 @@ export async function markPaymentResult(merchantTransactionId: string, result: s
     where: { merchantTransactionId, status: "PENDING" },
     data: { status: result === "failed" ? "FAILED" : "CANCELLED" },
   });
+}
+
+/**
+ * পুরনো flow (সিদ্ধান্ত 2 Jan 2027): আগে payment, সফল হলেই order তৈরি।
+ * Order-এর তথ্য payment-এ জমা থাকে; verify সফল হলে createOrder চলে।
+ */
+export async function initiateOrderCheckout(
+  me: AuthUser,
+  input: {
+    items: { productId: string; quantity: number; selectedSize?: string; selectedColor?: string }[];
+    addressId?: string;
+    shipping?: { name: string; phone: string; district: string; address: string };
+    coinsUsed: number;
+    useCashWallet: boolean;
+    mode: "FULL_DUE" | "ADVANCE_DELIVERY";
+  },
+) {
+  if (!epsConfigured()) throw new AppError(503, "PAYMENT_NOT_CONFIGURED", "Online payment এখনো চালু হয়নি");
+  let subtotalPoisa = 0;
+  for (const item of input.items) {
+    const product = await prisma.product.findFirst({
+      where: { id: item.productId, deletedAt: null, status: "ACTIVE" },
+    });
+    if (!product) throw AppError.notFound(`Product not found: ${item.productId}`);
+    if (product.stock < item.quantity) throw AppError.badRequest(`Insufficient stock for ${product.title}`);
+    subtotalPoisa += (product.discountPricePoisa ?? product.pricePoisa) * item.quantity;
+  }
+  const totalPoisa = subtotalPoisa + env.DELIVERY_CHARGE_POISA;
+  const coinValuePoisa = input.coinsUsed * env.COIN_VALUE_POISA;
+  let cashWalletPoisa = 0;
+  if (input.useCashWallet) {
+    const wallet = await prisma.wallet.findUnique({ where: { userId: me.id } });
+    cashWalletPoisa = Math.min(wallet?.cashBalancePoisa ?? 0, totalPoisa - coinValuePoisa);
+  }
+  const duePoisa = totalPoisa - coinValuePoisa - cashWalletPoisa;
+  if (duePoisa <= 0) throw AppError.conflict("Online payment লাগবে না, সরাসরি order করা যাবে");
+  const amountPoisa = input.mode === "ADVANCE_DELIVERY"
+    ? Math.min(env.DELIVERY_CHARGE_POISA, duePoisa)
+    : duePoisa;
+  const merchantTransactionId = newMerchantTransactionId();
+  const payment = await prisma.payment.create({
+    data: {
+      userId: me.id,
+      purpose: "ORDER_PAYMENT",
+      amountPoisa,
+      merchantTransactionId,
+      orderData: input as never,
+    },
+  });
+  const init = await epsInitialize({
+    merchantTransactionId,
+    customerOrderId: payment.id,
+    amountPoisa,
+    ...(await customerInfo(me.id)),
+    customerAddress: input.shipping?.address ?? "Dhaka, Bangladesh",
+    customerCity: input.shipping?.district ?? "Dhaka",
+    productName: "FlyBook Order",
+  });
+  if (init.providerTransactionId) {
+    await prisma.payment.update({ where: { id: payment.id }, data: { providerTransactionId: init.providerTransactionId } });
+  }
+  return { payment, redirectUrl: init.redirectUrl };
 }
