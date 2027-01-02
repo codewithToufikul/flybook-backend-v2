@@ -12,7 +12,14 @@ import { autoReleaseExpired } from "../../modules/jobs/jobs.service";
 export async function bookReturnReminders(): Promise<number> {
   const soon = new Date(Date.now() + 24 * 60 * 60 * 1000);
   const transfers = await prisma.bookTransfer.findMany({
-    where: { returnedAt: null, dueAt: { not: null, lt: soon } },
+    where: {
+      returnedAt: null,
+      dueAt: { not: null, lt: soon },
+      OR: [
+        { lastReminderAt: null },
+        { lastReminderAt: { lt: new Date(Date.now() - 20 * 60 * 60 * 1000) } },
+      ],
+    },
     include: { book: { select: { title: true, type: true } } },
     take: 200,
   });
@@ -26,6 +33,14 @@ export async function bookReturnReminders(): Promise<number> {
       title: overdue ? "বই ফেরতের সময় পেরিয়ে গেছে" : "বই ফেরতের reminder",
       body: `"${transfer.book.title}" বইটা ${overdue ? "ফেরত দেওয়ার সময় পেরিয়ে গেছে" : "কালকের মধ্যে ফেরত দাও"}`,
       data: { bookId: transfer.bookId },
+    }).catch(() => undefined);
+    await prisma.bookTransfer.update({
+      where: { id: transfer.id },
+      data: { lastReminderAt: new Date() },
+    }).catch(() => undefined);
+    await prisma.bookTransfer.update({
+      where: { id: transfer.id },
+      data: { lastReminderAt: new Date() },
     }).catch(() => undefined);
     sent += 1;
   }

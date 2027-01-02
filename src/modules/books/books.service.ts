@@ -271,3 +271,41 @@ export async function deletePdfBook(id: string) {
   await prisma.pdfBook.delete({ where: { id } });
   return { deleted: true };
 }
+
+export async function confirmBookTransfer(
+  me: AuthUser,
+  bookId: string,
+  input: { conditionPhotos?: string[]; meetLocation?: string },
+) {
+  const book = await prisma.book.findFirst({ where: { id: bookId, deletedAt: null } });
+  if (!book) throw AppError.notFound("Book not found");
+  if (book.currentHolderId !== me.id) throw AppError.forbidden("শুধু বই যার কাছে গেছে সে confirm করতে পারে");
+  const transfer = await prisma.bookTransfer.findFirst({
+    where: { bookId, toUserId: me.id, returnedAt: null, confirmedAt: null },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!transfer) throw AppError.notFound("Confirm করার মতো transfer নেই");
+  const updated = await prisma.bookTransfer.update({
+    where: { id: transfer.id },
+    data: stripUndefined({
+      confirmedAt: new Date(),
+      conditionPhotos: input.conditionPhotos,
+      meetLocation: input.meetLocation,
+    }) as never,
+  });
+  await notify({
+    userId: transfer.fromUserId, actorId: me.id, type: "SYSTEM",
+    title: "Book received", body: `"${book.title}" পাওয়ার confirm হয়েছে`,
+  }).catch(() => undefined);
+  return { transfer: updated };
+}
+
+export async function booksByOwner(ownerId: string) {
+  return {
+    books: await prisma.book.findMany({
+      where: { ownerId, deletedAt: null },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    }),
+  };
+}

@@ -68,7 +68,7 @@ export function createApp(options: AppOptions = {}): Express {
   app.use("/api", apiRateLimit);
 
   app.get("/", (_req, res) => {
-    sendSuccess(res, { name: "flybook-backend-v2", version: "0.1.0", phase: 22 });
+    sendSuccess(res, { name: "flybook-backend-v2", version: "0.1.0", phase: 23 });
   });
   app.use("/api/v2/health", createHealthRouter(options.healthCheckers));
 

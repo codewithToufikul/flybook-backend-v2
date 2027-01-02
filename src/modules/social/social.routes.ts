@@ -94,7 +94,7 @@ export function createSocialRouter(): Router {
     catch (error) { next(error); }
   });
   router.post("/posts/:id/comments", validate({ body: commentSchema }), async (req, res, next) => {
-    try { sendSuccess(res, await social.addComment(getAuthUser(req), getRequiredParam(req, "id"), req.body.content), 201); }
+    try { sendSuccess(res, await social.addComment(getAuthUser(req), getRequiredParam(req, "id"), req.body.content, req.body.parentId), 201); }
     catch (error) { next(error); }
   });
   router.get("/posts/:id/comments", validate({ query: paginationSchema }), async (req, res, next) => {

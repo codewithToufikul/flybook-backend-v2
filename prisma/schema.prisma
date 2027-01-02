@@ -301,6 +301,7 @@ model PostReaction {
 
 model PostComment {
   id        String    @id @default(uuid())
+  parentId  String?   @map("parent_id")
   postId    String    @map("post_id")
   authorId  String    @map("author_id")
   content   String
@@ -930,6 +931,9 @@ model Banner {
   placement String @default("HOME")
   status BannerStatus @default(PENDING)
   sortOrder Int @default(0) @map("sort_order")
+  description String?
+  ctaText String? @map("cta_text")
+  ctaLink String? @map("cta_link")
   createdAt DateTime @default(now()) @map("created_at")
   @@index([placement, status, sortOrder])
   @@map("banners")
@@ -946,6 +950,9 @@ model Shop {
   district String?
   address String?
   phone String?
+  mapLocation String? @map("map_location")
+  shopCategory String? @map("shop_category")
+  shopOwnerName String? @map("shop_owner_name")
   isVerified Boolean @default(false) @map("is_verified")
   status ApprovalStatus @default(PENDING)
   deletedAt DateTime? @map("deleted_at")
@@ -1081,6 +1088,9 @@ model BookTransfer {
   dueAt           DateTime? @map("due_at")
   returnedAt      DateTime? @map("returned_at")
   conditionPhotos Json?     @map("condition_photos")
+  confirmedAt     DateTime? @map("confirmed_at")
+  meetLocation    String?   @map("meet_location")
+  lastReminderAt  DateTime? @map("last_reminder_at")
   createdAt       DateTime  @default(now()) @map("created_at")
 
   @@index([bookId, createdAt])
@@ -1218,6 +1228,8 @@ model ExamAttempt {
   passed    Boolean?
   graded    Boolean  @default(false)
   feedback  String?
+  identityNumber String? @map("identity_number")
+  startedAt DateTime? @map("started_at")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 

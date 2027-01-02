@@ -370,10 +370,14 @@ export async function reactToPost(me: AuthUser, postId: string, type: string) {
   return { myReaction: reaction.type };
 }
 
-export async function addComment(me: AuthUser, postId: string, content: string) {
+export async function addComment(me: AuthUser, postId: string, content: string, parentId?: string) {
   const post = await loadVisiblePost(me, postId);
+  if (parentId) {
+    const parent = await prisma.postComment.findFirst({ where: { id: parentId, postId, deletedAt: null } });
+    if (!parent) throw AppError.notFound("Parent comment not found");
+  }
   const comment = await prisma.postComment.create({
-    data: { postId, authorId: me.id, content },
+    data: { postId, authorId: me.id, content, ...(parentId ? { parentId } : {}) },
     include: { author: { select: publicAuthorSelect } },
   });
   await notify({

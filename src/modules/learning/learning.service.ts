@@ -148,19 +148,38 @@ export async function getExam(me: AuthUser, examId: string) {
   };
 }
 
-export async function attemptExam(me: AuthUser, examId: string, answers: { questionIndex: number; answer?: number; text?: string; audioUrl?: string; videoUrl?: string }[]) {
+export async function attemptExam(
+  me: AuthUser,
+  examId: string,
+  answers: { questionIndex: number; answer?: number; text?: string; audioUrl?: string; videoUrl?: string }[],
+  meta?: { identityNumber?: string; startedAt?: string },
+) {
   const exam = await prisma.exam.findUnique({ where: { id: examId } });
   if (!exam) throw AppError.notFound("Exam not found");
   await assertEnrolled(me, exam.courseId);
+  const todayAttempts = await prisma.examAttempt.count({
+    where: { examId, userId: me.id, createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+  });
+  if (todayAttempts >= 5) throw AppError.badRequest("আজ এই exam-এ সর্বোচ্চ ৫ বার attempt হয়ে গেছে");
+  if (meta?.startedAt && exam.timeLimitMinutes) {
+    const elapsedMinutes = (Date.now() - new Date(meta.startedAt).getTime()) / 60000;
+    if (elapsedMinutes > exam.timeLimitMinutes + 5) {
+      throw AppError.badRequest("Exam-এর সময় শেষ হয়ে গেছে");
+    }
+  }
+  const metaData = stripUndefined({
+    identityNumber: meta?.identityNumber,
+    startedAt: meta?.startedAt ? new Date(meta.startedAt) : undefined,
+  });
   if (exam.type === "QUIZ") {
     const score = gradeQuiz(exam.questions as unknown as QuizQuestion[], answers.map((a) => ({ questionIndex: a.questionIndex, answer: a.answer ?? -1 })));
     const attempt = await prisma.examAttempt.create({
-      data: { examId, userId: me.id, answers, score, passed: score >= exam.passingScore, graded: true },
+      data: { examId, userId: me.id, answers, score, passed: score >= exam.passingScore, graded: true, ...metaData } as never,
     });
     return { attempt };
   }
   const attempt = await prisma.examAttempt.create({
-    data: { examId, userId: me.id, answers, graded: false },
+    data: { examId, userId: me.id, answers, graded: false, ...metaData } as never,
   });
   return { attempt };
 }

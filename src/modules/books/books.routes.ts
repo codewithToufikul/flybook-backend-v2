@@ -102,5 +102,14 @@ export function createBooksRouter(): Router {
   router.patch("/books/:id", validate({ body: bookSchema.partial() }), async (req, res, next) => {
     try { sendSuccess(res, await svc.updateBook(getAuthUser(req), getRequiredParam(req, "id"), req.body)); } catch (e) { next(e); }
   });
+  router.post("/books/:id/transfer-confirm", validate({ body: z.object({
+    conditionPhotos: z.array(z.string().url()).max(10).optional(),
+    meetLocation: z.string().max(200).optional(),
+  }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.confirmBookTransfer(getAuthUser(req), getRequiredParam(req, "id"), req.body)); } catch (e) { next(e); }
+  });
+  router.get("/books/by-owner/:ownerId", async (req, res, next) => {
+    try { sendSuccess(res, await svc.booksByOwner(getRequiredParam(req, "ownerId"))); } catch (e) { next(e); }
+  });
   return router;
 }

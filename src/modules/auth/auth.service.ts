@@ -140,13 +140,23 @@ export async function register(input: RegisterInput) {
     ? await prisma.user.findUnique({ where: { username: input.referrerUsername }, select: { id: true } })
     : null;
   const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+  let username = input.username;
+  if (!username) {
+    const base = (input.email.split("@")[0] ?? "user").replace(/[^a-z0-9_]/gi, "").toLowerCase() || "user";
+    username = base;
+    let suffix = 1;
+    while (await prisma.user.findUnique({ where: { username }, select: { id: true } })) {
+      username = `${base}${suffix}`;
+      suffix += 1;
+    }
+  }
   const user = await prisma.user.create({
     data: {
       name: input.name,
       email: input.email,
       passwordHash,
       ...(input.phone ? { phone: input.phone } : {}),
-      ...(input.username ? { username: input.username } : {}),
+      username,
       ...(referrer ? { referredById: referrer.id } : {}),
     },
   });
