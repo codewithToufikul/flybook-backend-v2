@@ -83,7 +83,15 @@ export async function getPayment(me: AuthUser, merchantTransactionId: string) {
 export async function verifyPayment(merchantTransactionId: string) {
   const payment = await prisma.payment.findUnique({ where: { merchantTransactionId } });
   if (!payment) throw AppError.notFound("Payment not found");
-  if (payment.status === "PAID") return { payment, alreadyPaid: true };
+  if (payment.status === "PAID") {
+    // আগেরবার order তৈরি ব্যর্থ হলে এখন আবার চেষ্টা, না পারলে wallet-এ ফেরত
+    if (payment.orderData && !payment.orderId) {
+      const orderId = await createOrderFromPayment(payment).catch(() => null);
+      if (orderId) return { payment, alreadyPaid: true, orderId };
+      await refundPaymentToWallet(payment);
+    }
+    return { payment, alreadyPaid: true };
+  }
   if (payment.status === "CANCELLED" || payment.status === "FAILED") return { payment, alreadyPaid: false };
 
   const epsData = await epsCheckStatus(merchantTransactionId);
@@ -131,20 +139,13 @@ export async function verifyPayment(merchantTransactionId: string) {
 
   let createdOrderId: string | undefined;
   if (payment.orderData && !payment.orderId) {
-    const data = payment.orderData as {
-      items: { productId: string; quantity: number; selectedSize?: string; selectedColor?: string }[];
-      addressId?: string;
-      shipping?: { name: string; phone: string; district: string; address: string };
-      coinsUsed: number;
-      useCashWallet: boolean;
-    };
-    const result = await createOrder(
-      { id: payment.userId, role: "USER" },
-      data as never,
-      payment.amountPoisa,
-    );
-    createdOrderId = result.order.id;
-    await prisma.payment.update({ where: { id: payment.id }, data: { orderId: createdOrderId } });
+    const orderId = await createOrderFromPayment(payment).catch(() => null);
+    if (orderId) {
+      createdOrderId = orderId;
+    } else {
+      // order তৈরি না হলে টাকা wallet-এ ফেরত — টাকা হারাবে না
+      await refundPaymentToWallet(payment);
+    }
   }
 
   await notify({
@@ -224,4 +225,37 @@ export async function initiateOrderCheckout(
     await prisma.payment.update({ where: { id: payment.id }, data: { providerTransactionId: init.providerTransactionId } });
   }
   return { payment, redirectUrl: init.redirectUrl };
+}
+
+async function createOrderFromPayment(payment: { id: string; userId: string; amountPoisa: number; orderData: unknown }) {
+  const data = payment.orderData as {
+    items: { productId: string; quantity: number; selectedSize?: string; selectedColor?: string }[];
+    addressId?: string;
+    shipping?: { name: string; phone: string; district: string; address: string };
+    coinsUsed: number;
+    useCashWallet: boolean;
+  };
+  const result = await createOrder({ id: payment.userId, role: "USER" }, data as never, payment.amountPoisa);
+  await prisma.payment.update({ where: { id: payment.id }, data: { orderId: result.order.id } });
+  return result.order.id;
+}
+
+async function refundPaymentToWallet(payment: { id: string; userId: string; amountPoisa: number }) {
+  const already = await prisma.ledgerEntry.findUnique({
+    where: { idempotencyKey: `payment-refund-${payment.id}` },
+  }).catch(() => null);
+  if (already) return;
+  await prisma.$transaction(async (tx) => {
+    await applyLedger(tx, {
+      userId: payment.userId, asset: "CASH", type: "ORDER_REFUND",
+      amount: payment.amountPoisa, referenceType: "payment", referenceId: payment.id,
+      idempotencyKey: `payment-refund-${payment.id}`,
+    });
+  });
+  await notify({
+    userId: payment.userId, type: "SYSTEM",
+    title: "Payment ফেরত দেওয়া হয়েছে",
+    body: "Order তৈরি করা যায়নি, টাকা তোমার wallet-এ ফেরত দেওয়া হয়েছে",
+    data: { paymentId: payment.id },
+  }).catch(() => undefined);
 }

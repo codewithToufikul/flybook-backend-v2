@@ -167,9 +167,12 @@ export async function attemptExam(
       throw AppError.badRequest("Exam-এর সময় শেষ হয়ে গেছে");
     }
   }
+  const proctoring = meta?.proctoring as { blocked?: boolean } | undefined;
+  if (proctoring?.blocked) throw AppError.badRequest("Proctoring-এর কারণে exam submission বন্ধ");
   const metaData = stripUndefined({
     identityNumber: meta?.identityNumber,
     startedAt: meta?.startedAt ? new Date(meta.startedAt) : undefined,
+    proctoring: meta?.proctoring,
   });
   if (exam.type === "QUIZ") {
     const score = gradeQuiz(exam.questions as unknown as QuizQuestion[], answers.map((a) => ({ questionIndex: a.questionIndex, answer: a.answer ?? -1 })));

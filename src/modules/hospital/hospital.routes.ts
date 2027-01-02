@@ -93,8 +93,20 @@ export function createHospitalRouter(): Router {
   router.get("/hospitals/mine", async (req, res, next) => {
     try { sendSuccess(res, await svc.myHospital(getAuthUser(req))); } catch (e) { next(e); }
   });
-  router.patch("/admin/hospitals/:id", manage, validate({ body: z.object({ status: z.enum(["APPROVED", "REJECTED", "SUSPENDED"]) }) }), async (req, res, next) => {
-    try { sendSuccess(res, await svc.reviewHospital(getRequiredParam(req, "id"), req.body.status)); } catch (e) { next(e); }
+  router.patch("/admin/hospitals/:id", manage, validate({ body: z.object({
+    status: z.enum(["APPROVED", "REJECTED", "SUSPENDED"]).optional(),
+    name: z.string().max(200).optional(), address: z.string().max(500).optional(),
+    phone: z.string().max(30).optional(), defaultDiscountPercent: z.number().int().min(0).max(100).optional(),
+  }) }), async (req, res, next) => {
+    try {
+      const { status, ...fields } = req.body;
+      if (status) await svc.reviewHospital(getRequiredParam(req, "id"), status);
+      if (Object.keys(fields).length > 0) {
+        sendSuccess(res, await svc.adminUpdateHospital(getRequiredParam(req, "id"), fields));
+      } else {
+        sendSuccess(res, await svc.adminHospitalDetail(getRequiredParam(req, "id")));
+      }
+    } catch (e) { next(e); }
   });
   router.post("/hospitals/mine/doctors", validate({ body: doctorSchema }), async (req, res, next) => {
     try { sendSuccess(res, await svc.addDoctor(getAuthUser(req), req.body), 201); } catch (e) { next(e); }
@@ -252,12 +264,6 @@ export function createHospitalRouter(): Router {
   });
   router.get("/admin/hospitals/:id/detail", manage, async (req, res, next) => {
     try { sendSuccess(res, await svc.adminHospitalDetail(getRequiredParam(req, "id"))); } catch (e) { next(e); }
-  });
-  router.patch("/admin/hospitals/:id", manage, validate({ body: z.object({
-    name: z.string().max(200).optional(), address: z.string().max(500).optional(),
-    phone: z.string().max(30).optional(), defaultDiscountPercent: z.number().int().min(0).max(100).optional(),
-  }) }), async (req, res, next) => {
-    try { sendSuccess(res, await svc.adminUpdateHospital(getRequiredParam(req, "id"), req.body)); } catch (e) { next(e); }
   });
   router.delete("/admin/hospitals/:id", manage, async (req, res, next) => {
     try { sendSuccess(res, await svc.adminDeleteHospital(getRequiredParam(req, "id"))); } catch (e) { next(e); }

@@ -111,6 +111,16 @@ export function createSocketServer(httpServer: HttpServer): Server {
         where: { conversationId_userId: { conversationId: data.conversationId, userId } },
       });
       if (!member) return ack?.({ ok: false, error: "Not a participant" });
+      const others = await prisma.conversationParticipant.findMany({
+        where: { conversationId: data.conversationId, userId: { not: userId } },
+      });
+      const blocked = await prisma.block.findFirst({
+        where: { OR: others.flatMap((other) => [
+          { blockerId: userId, blockedId: other.userId },
+          { blockerId: other.userId, blockedId: userId },
+        ]) },
+      });
+      if (blocked && others.length === 1) return ack?.({ ok: false, error: "Blocked" });
       const message = await prisma.message.create({
         data: {
           conversationId: data.conversationId,
@@ -126,6 +136,17 @@ export function createSocketServer(httpServer: HttpServer): Server {
         data: { lastMessageAt: new Date() },
       }).catch(() => undefined);
       io.to(conversationRoom(data.conversationId)).emit("message:new", { message });
+      const { notify } = await import("../../modules/notification/notification.service");
+      for (const other of others) {
+        if (!other.muted) {
+          await notify({
+            userId: other.userId, type: "MESSAGE",
+            title: message.sender.name,
+            body: typeof data.text === "string" ? data.text.slice(0, 120) : "একটা ছবি পাঠিয়েছে",
+            data: { conversationId: data.conversationId },
+          }).catch(() => undefined);
+        }
+      }
       return ack?.({ ok: true, message });
     });
 
