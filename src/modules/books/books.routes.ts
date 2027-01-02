@@ -46,6 +46,9 @@ export function createBooksRouter(): Router {
   router.get("/books/mine", async (req, res, next) => {
     try { sendSuccess(res, await svc.myBooks(getAuthUser(req))); } catch (e) { next(e); }
   });
+ router.get("/books/transfers/history", async (req, res, next) => {
+    try { sendSuccess(res, await svc.globalTransferHistory(getAuthUser(req))); } catch (e) { next(e); }
+  });
   router.delete("/books/:id", async (req, res, next) => {
     try { sendSuccess(res, await svc.deleteBook(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
   });
@@ -111,5 +114,11 @@ export function createBooksRouter(): Router {
   router.get("/books/by-owner/:ownerId", async (req, res, next) => {
     try { sendSuccess(res, await svc.booksByOwner(getRequiredParam(req, "ownerId"))); } catch (e) { next(e); }
   });
+  router.patch("/books/:id/owner-note", validate({ body: z.object({ ownerNote: z.string().max(1000) }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.setOwnerNote(getAuthUser(req), getRequiredParam(req, "id"), req.body.ownerNote)); } catch (e) { next(e); }
+  });
+  router.post("/books/:id/transfer-schedule", validate({ body: z.object({ scheduledAt: z.string().datetime(), meetLocation: z.string().max(300).optional() }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.scheduleTransfer(getAuthUser(req), getRequiredParam(req, "id"), req.body.scheduledAt, req.body.meetLocation)); } catch (e) { next(e); }
+  });
   return router;
-}
+}  

@@ -479,3 +479,21 @@ export async function answerSheet(me: AuthUser, attemptId: string) {
     },
   };
 }
+
+export async function addCourseVideo(me: AuthUser, courseId: string, video: { title?: string; url: string }) {
+  const course = await prisma.course.findFirst({ where: { id: courseId, deletedAt: null } });
+  if (!course) throw AppError.notFound("Course not found");
+  if (course.ownerId !== me.id && !isAdminRole(me.role)) throw AppError.forbidden("Course owner only");
+  const videos = Array.isArray(course.videos) ? [...(course.videos as unknown[])] : [];
+  videos.push(video);
+  return { course: await prisma.course.update({ where: { id: courseId }, data: { videos: videos as never } }) };
+}
+export async function removeCourseVideo(me: AuthUser, courseId: string, index: number) {
+  const course = await prisma.course.findFirst({ where: { id: courseId, deletedAt: null } });
+  if (!course) throw AppError.notFound("Course not found");
+  if (course.ownerId !== me.id && !isAdminRole(me.role)) throw AppError.forbidden("Course owner only");
+  const videos = Array.isArray(course.videos) ? [...(course.videos as unknown[])] : [];
+  if (index < 0 || index >= videos.length) throw AppError.notFound("Video not found");
+  videos.splice(index, 1);
+  return { course: await prisma.course.update({ where: { id: courseId }, data: { videos: videos as never } }) };
+}

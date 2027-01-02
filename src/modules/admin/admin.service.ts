@@ -159,3 +159,73 @@ export async function deleteHomeCategory(id: string) {
   await prisma.homeCategory.delete({ where: { id } });
   return { deleted: true };
 }
+
+export async function listLocations() {
+  return { locations: await prisma.location.findMany({ orderBy: { name: "asc" }, take: 1000 }) };
+}
+export async function locationHierarchy() {
+  const all = await prisma.location.findMany({ orderBy: { name: "asc" }, take: 1000 });
+  const byId = new Map(all.map((item) => [item.id, { ...item, children: [] as unknown[] }]));
+  const roots: unknown[] = [];
+  for (const item of byId.values()) {
+    if (item.parentId && byId.has(item.parentId)) byId.get(item.parentId)!.children.push(item);
+    else roots.push(item);
+  }
+  return { locations: roots };
+}
+export async function getLocation(id: string) {
+  const location = await prisma.location.findUnique({ where: { id }, include: { children: true, parent: true } });
+  if (!location) throw AppError.notFound("Location not found");
+  return { location };
+}
+export async function createLocation(input: { name: string; type?: string; parentId?: string }) {
+  return { location: await prisma.location.create({ data: stripUndefined(input) as never }) };
+}
+export async function updateLocation(id: string, input: Record<string, unknown>) {
+  return { location: await prisma.location.update({ where: { id }, data: stripUndefined(input) as never }) };
+}
+export async function deleteLocation(id: string) {
+  await prisma.location.delete({ where: { id } });
+  return { deleted: true };
+}
+export async function adminCommunityDetail(id: string) {
+  const community = await prisma.community.findUnique({
+    where: { id },
+    include: {
+      _count: { select: { members: true, posts: true } },
+      posts: { take: 20, orderBy: { createdAt: "desc" } },
+    },
+  });
+  if (!community) throw AppError.notFound("Community not found");
+  return { community };
+}
+export async function adminCommunityStats() {
+  const [total, publicCount, privateCount, members, posts] = await Promise.all([
+    prisma.community.count({ where: { deletedAt: null } }),
+    prisma.community.count({ where: { deletedAt: null, privacy: "PUBLIC" } }),
+    prisma.community.count({ where: { deletedAt: null, privacy: "PRIVATE" } }),
+    prisma.communityMember.count(),
+    prisma.communityPost.count({ where: { deletedAt: null } }),
+  ]);
+  return { stats: { total, public: publicCount, private: privateCount, members, posts } };
+}
+export async function organizationsByUser(userId: string) {
+  return { organizations: await prisma.organization.findMany({
+    where: { ownerId: userId, status: "APPROVED" }, orderBy: { createdAt: "desc" },
+  }) };
+}
+export async function sellerPublicProfile(id: string) {
+  const seller = await prisma.sellerProfile.findFirst({
+    where: { OR: [{ id }, { userId: id }], status: "APPROVED" },
+    include: { user: { select: { id: true, name: true, username: true, avatarUrl: true } } },
+  });
+  if (!seller) throw AppError.notFound("Seller not found");
+  const { bankAccountNumber, bankName, mobilePaymentNumber, mobilePaymentProvider, ...publicSeller } = seller as Record<string, unknown>;
+  void bankAccountNumber; void bankName; void mobilePaymentNumber; void mobilePaymentProvider;
+  return { seller: publicSeller };
+}
+export async function myPaymentsByStatus(me: AuthUser, status: "PENDING" | "PAID") {
+  return { payments: await prisma.payment.findMany({
+    where: { userId: me.id, status }, orderBy: { createdAt: "desc" }, take: 100,
+  }) };
+}

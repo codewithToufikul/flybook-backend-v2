@@ -309,3 +309,28 @@ export async function booksByOwner(ownerId: string) {
     }),
   };
 }
+
+export async function setOwnerNote(me: AuthUser, bookId: string, ownerNote: string) {
+  const book = await prisma.book.findFirst({ where: { id: bookId, deletedAt: null } });
+  if (!book) throw AppError.notFound("Book not found");
+  if (book.ownerId !== me.id && book.currentHolderId !== me.id) throw AppError.forbidden("Owner or holder only");
+  return { book: await prisma.book.update({ where: { id: bookId }, data: { ownerNote } }) };
+}
+export async function scheduleTransfer(me: AuthUser, bookId: string, scheduledAt: string, meetLocation?: string) {
+  const book = await prisma.book.findFirst({ where: { id: bookId, deletedAt: null } });
+  if (!book) throw AppError.notFound("Book not found");
+  if (book.ownerId !== me.id && book.currentHolderId !== me.id) throw AppError.forbidden("Owner or holder only");
+  const transfer = await prisma.bookTransfer.findFirst({ where: { bookId }, orderBy: { createdAt: "desc" } });
+  if (!transfer) throw AppError.notFound("Transfer not found");
+  return { transfer: await prisma.bookTransfer.update({
+    where: { id: transfer.id },
+    data: { scheduledAt: new Date(scheduledAt), ...(meetLocation ? { meetLocation } : {}) },
+  }) };
+}
+export async function globalTransferHistory(me: AuthUser) {
+  return { transfers: await prisma.bookTransfer.findMany({
+    where: { OR: [{ fromUserId: me.id }, { toUserId: me.id }] },
+    orderBy: { createdAt: "desc" }, take: 100,
+    include: { book: { select: { id: true, title: true, type: true } } },
+  }) };
+}

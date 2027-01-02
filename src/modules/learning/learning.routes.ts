@@ -156,5 +156,11 @@ export function createLearningRouter(): Router {
   router.get("/exam-attempts/:id/answer-sheet", async (req, res, next) => {
     try { sendSuccess(res, await svc.answerSheet(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
   });
+  router.post("/courses/:id/videos", validate({ body: z.object({ title: z.string().max(200).optional(), url: z.url() }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.addCourseVideo(getAuthUser(req), getRequiredParam(req, "id"), req.body), 201); } catch (e) { next(e); }
+  });
+  router.delete("/courses/:id/videos/:index", async (req, res, next) => {
+    try { sendSuccess(res, await svc.removeCourseVideo(getAuthUser(req), getRequiredParam(req, "id"), Number(getRequiredParam(req, "index")))); } catch (e) { next(e); }
+  });
   return router;
 }

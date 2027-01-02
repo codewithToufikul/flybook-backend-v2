@@ -62,5 +62,45 @@ export function createAdminRouter(): Router {
   router.delete("/admin/home-post-categories/:id", requirePermission("news.manage"), async (req, res, next) => {
     try { sendSuccess(res, await svc.deleteHomeCategory(getRequiredParam(req, "id"))); } catch (e) { next(e); }
   });
+  router.get("/locations", async (_req, res, next) => {
+    try { sendSuccess(res, await svc.listLocations()); } catch (e) { next(e); }
+  });
+  router.get("/locations/hierarchy", async (_req, res, next) => {
+    try { sendSuccess(res, await svc.locationHierarchy()); } catch (e) { next(e); }
+  });
+  router.get("/locations/:id", async (req, res, next) => {
+    try { sendSuccess(res, await svc.getLocation(getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.post("/admin/locations", requirePermission("news.manage"), validate({ body: z.object({
+    name: z.string().trim().min(1).max(120), type: z.string().max(40).optional(), parentId: z.string().max(60).optional(),
+  }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.createLocation(req.body), 201); } catch (e) { next(e); }
+  });
+  router.patch("/admin/locations/:id", requirePermission("news.manage"), validate({ body: z.object({
+    name: z.string().trim().min(1).max(120).optional(), type: z.string().max(40).optional(), parentId: z.string().max(60).nullable().optional(),
+  }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.updateLocation(getRequiredParam(req, "id"), req.body)); } catch (e) { next(e); }
+  });
+  router.delete("/admin/locations/:id", requirePermission("news.manage"), async (req, res, next) => {
+    try { sendSuccess(res, await svc.deleteLocation(getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.get("/admin/communities/stats", requirePermission("communities.moderate"), async (_req, res, next) => {
+    try { sendSuccess(res, await svc.adminCommunityStats()); } catch (e) { next(e); }
+  });
+  router.get("/admin/communities/:id/details", requirePermission("communities.moderate"), async (req, res, next) => {
+    try { sendSuccess(res, await svc.adminCommunityDetail(getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.get("/organizations/user/:userId", async (req, res, next) => {
+    try { sendSuccess(res, await svc.organizationsByUser(getRequiredParam(req, "userId"))); } catch (e) { next(e); }
+  });
+  router.get("/sellers/:id", async (req, res, next) => {
+    try { sendSuccess(res, await svc.sellerPublicProfile(getRequiredParam(req, "id"))); } catch (e) { next(e); }
+  });
+  router.get("/payments/pending", async (req, res, next) => {
+    try { sendSuccess(res, await svc.myPaymentsByStatus(getAuthUser(req), "PENDING")); } catch (e) { next(e); }
+  });
+  router.get("/payments/confirmed", async (req, res, next) => {
+    try { sendSuccess(res, await svc.myPaymentsByStatus(getAuthUser(req), "PAID")); } catch (e) { next(e); }
+  });
   return router;
 }
