@@ -69,6 +69,10 @@ export const bannerSchema = z.object({
   imageUrl: z.url(),
   linkUrl: z.url().optional(),
   placement: z.string().trim().max(40).default("HOME"),
+  description: z.string().trim().max(500).optional(),
+  ctaText: z.string().trim().max(60).optional(),
+  ctaLink: z.url().optional(),
+  sortOrder: z.number().int().min(0).max(1000).optional(),
 });
 export const shopSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -78,6 +82,9 @@ export const shopSchema = z.object({
   district: z.string().trim().max(80).optional(),
   address: z.string().trim().max(300).optional(),
   phone: z.string().trim().max(20).optional(),
+  mapLocation: z.string().trim().max(500).optional(),
+  shopCategory: z.string().trim().max(80).optional(),
+  shopOwnerName: z.string().trim().max(120).optional(),
 });
 export const shopProductSchema = z.object({
   title: z.string().trim().min(1).max(200),

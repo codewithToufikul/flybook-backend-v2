@@ -136,3 +136,11 @@ export async function suspendUser(me: AuthUser, userId: string, suspend: boolean
   });
   return { user: { id: user.id, status: user.status } };
 }
+
+export async function setUserVerified(me: AuthUser, userId: string, isVerified: boolean) {
+  const user = await prisma.user.update({ where: { id: userId }, data: { isVerified } });
+  await prisma.auditLog.create({
+    data: { actorId: me.id, action: isVerified ? "admin.verify_user" : "admin.unverify_user", entityType: "user", entityId: userId },
+  });
+  return { user: { id: user.id, isVerified: user.isVerified } };
+}

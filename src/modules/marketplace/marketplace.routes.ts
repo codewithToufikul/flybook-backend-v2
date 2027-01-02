@@ -233,7 +233,7 @@ export function createMarketplaceRouter(): Router {
   });
   router.patch("/admin/orders/:id", manage, validate({ body: z.object({
     status: z.enum(["PENDING", "PROCESSING", "READY_TO_SHIP", "SHIPPED", "DELIVERED", "CANCELLED"]).optional(),
-    paymentStatus: z.enum(["UNPAID", "ADVANCE_PAID", "PAID", "REFUNDED"]).optional(),
+    paymentStatus: z.enum(["PENDING", "ADVANCE_PAID", "PAID", "REFUNDED"]).optional(),
   }) }), async (req, res, next) => {
     try { sendSuccess(res, await svc.adminUpdateOrder(getRequiredParam(req, "id"), req.body)); } catch (e) { next(e); }
   });

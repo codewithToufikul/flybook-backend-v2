@@ -155,7 +155,8 @@ export async function sendMessage(me: AuthUser, conversationId: string, input: z
         type: input.type,
         ...(input.text ? { text: input.text } : {}),
         ...(input.mediaUrl ? { mediaUrl: input.mediaUrl } : {}),
-        ...(input.replyToId ? { replyToId: input.replyToId } : {}),
+         ...(input.replyToId ? { replyToId: input.replyToId } : {}),
+        ...(input.mentionedPostId ? { mentionedPostId: input.mentionedPostId } : {}),
       },
       include: { sender: { select: publicUser } },
     });

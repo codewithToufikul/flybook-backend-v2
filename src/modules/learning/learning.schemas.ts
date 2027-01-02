@@ -39,6 +39,8 @@ export const examSchema = z.object({
 });
 
 export const attemptSchema = z.object({
+  identityNumber: z.string().max(60).optional(),
+  startedAt: z.string().datetime().optional(),
   answers: z.array(z.object({
     questionIndex: z.number().int().min(0),
     answer: z.number().int().min(0).optional(),

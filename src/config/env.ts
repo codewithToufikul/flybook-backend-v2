@@ -1,4 +1,6 @@
-import "dotenv/config";
+import { config as loadDotenv } from "dotenv";
+loadDotenv();
+loadDotenv({ path: ".env.credentials" });
 import { z } from "zod";
 
 const envSchema = z.object({

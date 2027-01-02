@@ -98,7 +98,7 @@ export async function listProducts(query: { search?: string; categoryId?: string
 }
 export async function getProduct(id: string) {
   const product = await prisma.product.findFirst({
-    where: { id, deletedAt: null },
+    where: { id, deletedAt: null, status: "ACTIVE", seller: { sellerProfile: { status: "APPROVED" } } },
     include: { seller: { select: sellerPublic }, category: true },
   });
   if (!product) throw AppError.notFound("Product not found");

@@ -7,7 +7,7 @@ export const transferSchema = z.object({
 });
 export const withdrawSchema = z.object({
   amountPoisa: z.number().int().positive(),
-  method: z.enum(["BKASH", "NAGAD", "BANK"]),
+  method: z.enum(["BKASH", "NAGAD", "ROCKET", "UPAY", "BANK"]),
   accountNumber: z.string().trim().min(6).max(40),
 });
 export const adminAdjustSchema = z.object({

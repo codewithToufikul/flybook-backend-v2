@@ -42,5 +42,8 @@ export function createAdminRouter(): Router {
   router.patch("/admin/users/:id/suspend", requirePermission("users.moderate"), validate({ body: z.object({ suspend: z.boolean() }) }), async (req, res, next) => {
     try { sendSuccess(res, await svc.suspendUser(getAuthUser(req), getRequiredParam(req, "id"), req.body.suspend)); } catch (e) { next(e); }
   });
+  router.patch("/admin/users/:id/verified", requirePermission("users.moderate"), validate({ body: z.object({ isVerified: z.boolean() }) }), async (req, res, next) => {
+    try { sendSuccess(res, await svc.setUserVerified(getAuthUser(req), getRequiredParam(req, "id"), req.body.isVerified)); } catch (e) { next(e); }
+  });
   return router;
 }

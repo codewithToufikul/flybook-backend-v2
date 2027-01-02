@@ -502,17 +502,20 @@ export async function doctorPatientPrescriptions(me: AuthUser, patientId: string
 export async function ticketPrintable(me: AuthUser, id: string) {
   const { ticket } = await getTicket(me, id);
   const taka = (poisa: number) => (poisa / 100).toFixed(2);
+  const esc = (value: unknown) => String(value ?? "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>FlyBook Hospital Ticket</title>
 <style>body{font-family:sans-serif;max-width:480px;margin:40px auto;padding:24px;border:2px solid #1450B4;border-radius:12px}h1{color:#1450B4;font-size:22px}.row{display:flex;justify-content:space-between;margin:8px 0}.qr{font-size:28px;letter-spacing:2px;text-align:center;margin:16px 0;font-weight:bold}</style></head>
 <body><h1>FlyBook Hospital Ticket</h1>
-<div class="qr">${ticket.ticketNumber}</div>
-<div class="row"><span>Hospital</span><b>${ticket.hospitalName}</b></div>
-<div class="row"><span>Doctor</span><b>${ticket.doctorName}</b></div>
-<div class="row"><span>Date</span><b>${ticket.appointmentDate}</b></div>
+<div class="qr">${esc(ticket.ticketNumber)}</div>
+<div class="row"><span>Hospital</span><b>${esc(ticket.hospitalName)}</b></div>
+<div class="row"><span>Doctor</span><b>${esc(ticket.doctorName)}</b></div>
+<div class="row"><span>Date</span><b>${esc(ticket.appointmentDate)}</b></div>
 <div class="row"><span>Fee</span><b>${taka(ticket.feePoisa)} BDT</b></div>
 <div class="row"><span>Discount (${ticket.discountPercent}%)</span><b>-${taka(ticket.discountPoisa)} BDT</b></div>
 <div class="row"><span>Payable</span><b>${taka(ticket.payablePoisa)} BDT</b></div>
-<div class="row"><span>Status</span><b>${ticket.status}</b></div>
+<div class="row"><span>Status</span><b>${esc(ticket.status)}</b></div>
 <p style="text-align:center;color:#555">Hospital-এ এই ticket number/QR দেখাও</p>
 </body></html>`;
   return { html, ticketNumber: ticket.ticketNumber };

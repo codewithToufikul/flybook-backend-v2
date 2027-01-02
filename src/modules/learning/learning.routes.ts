@@ -63,7 +63,7 @@ export function createLearningRouter(): Router {
     try { sendSuccess(res, await svc.getExam(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }
   });
   router.post("/exams/:id/attempt", validate({ body: attemptSchema }), async (req, res, next) => {
-    try { sendSuccess(res, await svc.attemptExam(getAuthUser(req), getRequiredParam(req, "id"), req.body.answers), 201); } catch (e) { next(e); }
+    try { sendSuccess(res, await svc.attemptExam(getAuthUser(req), getRequiredParam(req, "id"), req.body.answers, { identityNumber: req.body.identityNumber, startedAt: req.body.startedAt }), 201); } catch (e) { next(e); }
   });
   router.get("/courses/:id/attempts", async (req, res, next) => {
     try { sendSuccess(res, await svc.courseAttempts(getAuthUser(req), getRequiredParam(req, "id"))); } catch (e) { next(e); }

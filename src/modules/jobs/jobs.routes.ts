@@ -37,9 +37,9 @@ export function createJobsRouter(): Router {
   router.get("/projects", validate({ query: z.object({
     search: z.string().max(100).optional(),
     category: z.string().max(80).optional(),
-    jobType: z.string().max(40).optional(),
-    location: z.string().max(80).optional(),
-    experienceLevel: z.string().max(40).optional(),
+    budgetType: z.enum(["FIXED", "HOURLY"]).optional(),
+    minBudgetPoisa: z.coerce.number().int().min(0).optional(),
+    maxBudgetPoisa: z.coerce.number().int().min(0).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(50),
   }) }), async (req, res, next) => {
     try {
@@ -47,7 +47,9 @@ export function createJobsRouter(): Router {
         limit: Number(req.query.limit ?? 50),
         ...(typeof req.query.search === "string" ? { search: req.query.search } : {}),
         ...(typeof req.query.category === "string" ? { category: req.query.category } : {}),
-        ...(typeof req.query.jobType === "string" ? { jobType: req.query.jobType } : {}),
+        ...(typeof req.query.budgetType === "string" ? { budgetType: req.query.budgetType } : {}),
+        ...(req.query.minBudgetPoisa !== undefined ? { minBudgetPoisa: Number(req.query.minBudgetPoisa) } : {}),
+        ...(req.query.maxBudgetPoisa !== undefined ? { maxBudgetPoisa: Number(req.query.maxBudgetPoisa) } : {}),
         ...(typeof req.query.location === "string" ? { location: req.query.location } : {}),
         ...(typeof req.query.experienceLevel === "string" ? { experienceLevel: req.query.experienceLevel } : {}),
       }));
